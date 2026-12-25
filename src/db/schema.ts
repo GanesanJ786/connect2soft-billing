@@ -142,6 +142,19 @@ export const MIGRATIONS: string[][] = [
       updated_at TEXT NOT NULL
     )`,
   ],
+  // 3: optional stock per item (app 1.2.0)
+  [
+    `CREATE TABLE stock_entries (
+      id TEXT PRIMARY KEY NOT NULL,
+      shop_id TEXT NOT NULL REFERENCES shops(id),
+      item_id TEXT NOT NULL REFERENCES items(id),
+      entry_date TEXT NOT NULL,
+      kind TEXT NOT NULL CHECK (kind IN ('in','out')),
+      qty_milli INTEGER NOT NULL CHECK (qty_milli > 0),
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE INDEX idx_stock_entries_item ON stock_entries(shop_id, item_id)`,
+  ],
 ];
 
 /**
@@ -150,5 +163,5 @@ export const MIGRATIONS: string[][] = [
  * left out on purpose.
  */
 export const BACKUP_TABLES: readonly string[] = [
-  'shops', 'items', 'daily_prices', 'customers', 'bills', 'bill_items', 'payments', 'credit_payments', 'sync_queue',
+  'shops', 'items', 'stock_entries', 'daily_prices', 'customers', 'bills', 'bill_items', 'payments', 'credit_payments', 'sync_queue',
 ];

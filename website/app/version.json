@@ -1,12 +1,12 @@
 {
-  "latestVersionCode": 6,
-  "latestVersionName": "1.1.4",
-  "apkUrl": "https://connect2soft.com/app/downloads/connect2soft-billing-1.1.4.apk",
+  "latestVersionCode": 7,
+  "latestVersionName": "1.2.0",
+  "apkUrl": "https://connect2soft.com/app/downloads/connect2soft-billing-1.2.0.apk",
   "forceUpdate": false,
   "releaseNotes": {
-    "en": "Search results now stay visible while you type.",
-    "hi": "टाइप करते समय अब खोजे गए आइटम दिखते रहेंगे।",
-    "ta": "தட்டச்சு செய்யும்போது தேடிய பொருட்கள் இனி தெரியும்."
+    "en": "See how much of each item is sold and left. Add stock. Delete items you do not sell.",
+    "hi": "हर सब्ज़ी कितनी बिकी और कितनी बची, देखें। स्टॉक जोड़ें। जो नहीं बेचते, उसे हटाएँ।",
+    "ta": "ஒவ்வொரு பொருளும் எவ்வளவு விற்றது, மீதி எவ்வளவு என்று பார்க்கலாம். இருப்பு சேர்க்கலாம். விற்காத பொருளை நீக்கலாம்."
   },
   "minSupportedVersionCode": 1
 }

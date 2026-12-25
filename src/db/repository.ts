@@ -1,7 +1,7 @@
 import { VEGETABLES } from '../data/vegetables';
 import { newCustomerCode, normalizeCustomerCode, normalizePhone } from '../domain/customer';
 import { businessDate } from '../domain/date';
-import { assertAmount, billTotals, creditDue, lineTotal, qtyForAmount } from '../domain/money';
+import { assertAmount, billTotals, creditDue, lineTotal, MAX_QTY_MILLI, qtyForAmount } from '../domain/money';
 import { hashSecret, isValidPin, LOCK_SECONDS, MAX_TRIES, newSalt } from '../domain/pin';
 import { normalizeUpiId } from '../domain/upi';
 import { AppError, type Lang } from '../i18n';
@@ -33,6 +33,15 @@ export interface PricedItem {
   cost_paise: number | null;
   /** Date the price was last saved; before today means nobody confirmed it this morning. */
   price_date: string | null;
+}
+export interface ItemStats {
+  item_id: string;
+  sold_today: number;
+  sold_total: number;
+  /** Stock added less stock taken out. null when the shop has never entered stock for the item. */
+  stock_milli: number | null;
+  /** Below zero when more was sold than was entered; that never blocks a sale. */
+  left_milli: number | null;
 }
 export interface Customer {
   id: string;
@@ -106,6 +115,8 @@ export interface ItemProfit {
   name_en: string;
   name_hi: string;
   name_ta: string;
+  unit: Unit;
+  qty_milli: number;
   sales: number;
   /** null when no cost was recorded for any sale of the item. */
   profit: number | null;
@@ -138,6 +149,11 @@ function insert(tx: Tx, table: string, row: Record<string, SqlValue>): Promise<v
     `INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
     Object.values(row),
   );
+}
+
+function assertStock(unit: Unit, qtyMilli: number): void {
+  const whole = unit === 'kg' || qtyMilli % 1000 === 0;
+  if (!Number.isSafeInteger(qtyMilli) || qtyMilli <= 0 || qtyMilli > MAX_QTY_MILLI || !whole) throw new AppError('errQty');
 }
 
 export class Repository {
@@ -202,16 +218,66 @@ export class Repository {
     );
   }
 
-  async addItem(shop: Shop, item: { en: string; hi: string; ta: string; unit: Unit }): Promise<void> {
+  /** `stockMilli` is null when the shop does not enter stock. */
+  async addItem(shop: Shop, item: { en: string; hi: string; ta: string; unit: Unit }, stockMilli: number | null = null): Promise<void> {
     const en = item.en.trim();
     if (!en) throw new AppError('errName');
+    if (stockMilli !== null) assertStock(item.unit, stockMilli);
     const at = this.now().toISOString();
-    await this.db.transaction((tx) =>
-      insert(tx, 'items', {
-        id: id(), shop_id: shop.id, shop_type: shop.shop_type,
+    const itemId = id();
+    await this.db.transaction(async (tx) => {
+      await insert(tx, 'items', {
+        id: itemId, shop_id: shop.id, shop_type: shop.shop_type,
         name_en: en, name_hi: item.hi.trim(), name_ta: item.ta.trim(), unit: item.unit,
         sort_order: 1000, created_at: at, updated_at: at,
-      }),
+      });
+      if (stockMilli !== null) await this.insertStock(tx, shop.id, itemId, 'in', stockMilli);
+    });
+  }
+
+  /** Quantities are milli-units. Cancelled bills do not count. */
+  async itemStats(shopId: string): Promise<ItemStats[]> {
+    const sold = (extra: string) => `COALESCE((SELECT SUM(l.qty_milli) FROM bill_items l JOIN bills b ON b.id = l.bill_id
+      WHERE l.shop_id = i.shop_id AND l.item_id = i.id AND b.status = 'completed'${extra}), 0)`;
+    // Stock is counted from the day it was first entered, including that day's earlier sales.
+    const rows = await this.db.query<ItemStats & { sold_since: number }>(
+      `SELECT i.id AS item_id, ${sold(' AND b.bill_date = ?')} AS sold_today, ${sold('')} AS sold_total,
+              s.stock_milli, ${sold(' AND b.bill_date >= s.since')} AS sold_since
+       FROM items i LEFT JOIN (
+         SELECT item_id, MIN(entry_date) AS since, SUM(CASE kind WHEN 'in' THEN qty_milli ELSE -qty_milli END) AS stock_milli
+         FROM stock_entries WHERE shop_id = ? GROUP BY item_id) s ON s.item_id = i.id
+       WHERE i.shop_id = ?`,
+      [businessDate(this.now()), shopId, shopId],
+    );
+    return rows.map(({ sold_since, ...r }) => ({ ...r, left_milli: r.stock_milli === null ? null : r.stock_milli - sold_since }));
+  }
+
+  /** `out` is for spoiled goods or to correct a wrong entry. */
+  async addStock(shopId: string, item: { id: string; unit: Unit }, kind: 'in' | 'out', qtyMilli: number): Promise<void> {
+    assertStock(item.unit, qtyMilli);
+    await this.db.transaction((tx) => this.insertStock(tx, shopId, item.id, kind, qtyMilli));
+  }
+
+  private insertStock(tx: Tx, shopId: string, itemId: string, kind: 'in' | 'out', qtyMilli: number): Promise<void> {
+    return insert(tx, 'stock_entries', {
+      id: id(), shop_id: shopId, item_id: itemId, entry_date: businessDate(this.now()),
+      kind, qty_milli: qtyMilli, created_at: this.now().toISOString(),
+    });
+  }
+
+  /** Deleting only hides the item: old bills and analytics still need it, and it can be put back. */
+  async setItemActive(shopId: string, itemId: string, active: boolean): Promise<void> {
+    await this.db.transaction((tx) =>
+      tx.run('UPDATE items SET is_active = ?, updated_at = ? WHERE id = ? AND shop_id = ?', [
+        active ? 1 : 0, this.now().toISOString(), itemId, shopId,
+      ]),
+    );
+  }
+
+  deletedItems(shopId: string): Promise<Pick<PricedItem, 'id' | 'name_en' | 'name_hi' | 'name_ta'>[]> {
+    return this.db.query(
+      'SELECT id, name_en, name_hi, name_ta FROM items WHERE shop_id = ? AND is_active = 0 ORDER BY updated_at DESC',
+      [shopId],
     );
   }
 
@@ -470,12 +536,12 @@ export class Repository {
       range,
     );
     const items = await this.db.query<ItemProfit & { without_cost: number }>(
-      `SELECT l.item_id, i.name_en, i.name_hi, i.name_ta, SUM(l.line_total_paise) AS sales,
+      `SELECT l.item_id, i.name_en, i.name_hi, i.name_ta, i.unit, SUM(l.qty_milli) AS qty_milli, SUM(l.line_total_paise) AS sales,
               SUM(CASE WHEN l.line_cost_paise IS NOT NULL THEN l.line_total_paise - l.line_cost_paise END) AS profit,
               SUM(CASE WHEN l.line_cost_paise IS NULL THEN l.line_total_paise ELSE 0 END) AS without_cost
        FROM bill_items l JOIN bills b ON b.id = l.bill_id JOIN items i ON i.id = l.item_id
        WHERE b.shop_id = ? AND b.bill_date BETWEEN ? AND ? AND b.status = 'completed'
-       GROUP BY l.item_id, i.name_en, i.name_hi, i.name_ta
+       GROUP BY l.item_id, i.name_en, i.name_hi, i.name_ta, i.unit
        ORDER BY profit DESC`,
       range,
     );

@@ -86,8 +86,8 @@ nav button[aria-current] { color: var(--green); background: var(--green-soft); }
 .quick button { padding: 8px 2px; min-height: 60px; }
 
 .prices li { display: grid; grid-template-columns: 1fr 84px 84px; gap: 8px; align-items: end; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.prices .name { align-self: center; min-width: 0; }
-.prices .name small { display: block; }
+.prices .name { align-self: stretch; min-width: 0; border: 0; background: none; padding: 4px 0; text-align: left; }
+.prices .name small { display: block; font-weight: 400; }
 .sticky { position: sticky; bottom: 0; }
 .people li + li { margin-top: 8px; }
 .people small { display: block; }
@@ -103,6 +103,8 @@ table { width: 100%; border-collapse: collapse; margin-top: 6px; }
 th, td { padding: 8px 0; text-align: right; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 th { font-size: 0.8rem; color: var(--muted); font-weight: 600; border: 0; }
 th:first-child, td:first-child { text-align: left; }
+td small { display: block; }
+.choice button:lang(ta) { font-size: 0.85rem; }
 
 .sheet-backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / 0.45); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
 .sheet { background: #fff; width: 100%; max-width: 560px; max-height: calc(100% - var(--top) - 24px); border-radius: 20px 20px 0 0; display: flex; flex-direction: column; padding-bottom: var(--bottom); }

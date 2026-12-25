@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import initSqlJs from 'sql.js';
 import { describe, expect, it } from 'vitest';
 import { parseBackup, type BackupFile } from '../src/db/backup';
@@ -153,6 +154,8 @@ describe('backup and restore', () => {
     await s.repo.collectCredit(s.shop.id, c.id, 500, 'upi');
     await s.repo.savePrices(s.shop.id, [{ itemId: s.item('Tomato').id, price: 4500, cost: null }]);
     await s.repo.updateShop({ ...s.shop, name: 'Kumar Vegetables', language: 'ta', upi_id: 'kumar@okaxis' });
+    await s.repo.addStock(s.shop.id, s.item('Tomato'), 'in', 20_000);
+    await s.repo.setItemActive(s.shop.id, s.item('Drumstick').id, false);
     await s.repo.setPin(s.shop.id, '4821');
     return s;
   }
@@ -191,6 +194,22 @@ describe('backup and restore', () => {
     const phone2 = await setup();
     await phone2.repo.restore(file);
     expect((await phone2.repo.backup()).tables).toEqual(file.tables);
+  });
+  it('accepts a backup made by app 1.1.x, before stock existed', async () => {
+    const SQL = await initSqlJs();
+    const old = new Database(sqlJsDriver(new SQL.Database()));
+    await old.migrate(MIGRATIONS.slice(0, 2));
+    const at = '2026-01-15T04:30:00.000Z';
+    await old.transaction((tx) => tx.run("INSERT INTO shops (id, shop_type, name, created_at, updated_at) VALUES ('s', 'vegetable', 'Old Shop', ?, ?)", [at, at]));
+    const tables: BackupFile['tables'] = {};
+    for (const t of BACKUP_TABLES.filter((t) => t !== 'stock_entries')) tables[t] = await old.query(`SELECT * FROM ${t}`);
+    const checksum = createHash('sha256').update(JSON.stringify(tables)).digest('hex');
+    const file = parseBackup(JSON.stringify({ app: 'connect2soft-billing', schemaVersion: 2, createdAt: at, checksum, tables }));
+    const { repo } = await setup();
+    const shop = await repo.restore(file);
+    expect(shop.name).toBe('Old Shop');
+    await repo.addItem(shop, { en: 'Mango', hi: '', ta: '', unit: 'kg' }, 5000);
+    expect(await repo.itemStats(shop.id)).toMatchObject([{ left_milli: 5000 }]);
   });
   it('rejects damaged, edited, foreign and newer files', async () => {
     const good = JSON.stringify(await (await busyShop()).repo.backup());

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { businessDate, daysBefore } from '../domain/date';
-import { formatRupees } from '../domain/money';
+import { formatQty, formatRupees } from '../domain/money';
 import { itemName } from '../i18n';
 import { useApp } from '../ui/app-context';
 import { Amount, Choice, useLoad } from '../ui/components';
@@ -10,12 +10,12 @@ export function AnalyticsScreen() {
   const [days, setDays] = useState(1);
   const [data] = useLoad(() => {
     const today = businessDate();
-    return repo.analytics(shop.id, daysBefore(today, days - 1), today);
+    return repo.analytics(shop.id, days ? daysBefore(today, days - 1) : '2000-01-01', today);
   }, [repo, shop.id, days]);
   return (
     <div className="stack">
       <Choice value={days} onChange={setDays}
-        options={[{ value: 1, label: t('today') }, { value: 7, label: t('days7') }, { value: 30, label: t('days30') }]} />
+        options={[{ value: 1, label: t('today') }, { value: 7, label: t('days7') }, { value: 30, label: t('days30') }, { value: 0, label: t('allTime') }]} />
       {data && (
         <>
           <div className="stats">
@@ -33,7 +33,7 @@ export function AnalyticsScreen() {
                 <tbody>
                   {data.items.map((i) => (
                     <tr key={i.item_id}>
-                      <td>{itemName(i, lang)}</td>
+                      <td>{itemName(i, lang)}<small>{t('sold')} {formatQty(i.qty_milli)} {t(i.unit)}</small></td>
                       <td>{formatRupees(i.sales)}</td>
                       <td className={(i.profit ?? 0) < 0 ? 'neg' : ''}>{i.profit === null ? '–' : formatRupees(i.profit)}</td>
                     </tr>

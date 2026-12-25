@@ -22,6 +22,16 @@ section, then section 1, because every fix arrives as an update.
 
 The app is ready for a shop only when every row says Pass **and** the signing key backup is checked (last section).
 
+## 0. Items and stock (new in 1.2.0)
+
+- [ ] **Prices** → tap **Tomato**. "Sold so far" matches the bills you made.
+- [ ] Choose **Add stock**, type 20, **Save**. **Left** is 20 minus what was sold today.
+- [ ] Sell 1 kg of tomato. **Left** goes down by 1. Cancel that bill in Day-end: it goes back up.
+- [ ] **Take out** 2 (spoiled). **Left** goes down by 2.
+- [ ] **Delete item** on Lemon. It is gone from Billing. **Prices** → **Deleted items** → **Put back** returns it with its price.
+- [ ] **Add item** Mango with total stock 10. Set its price. It appears in Billing with 10 left.
+- [ ] **Analytics** → **All** shows the kg sold for each item.
+
 ## 1. Update from 1.0.0 keeps old data
 
 1. If Connect2Soft is already on the phone, uninstall it. This deletes its data.

@@ -19,6 +19,16 @@ export const HELP: HelpTopic[] = [
     ],
   },
   {
+    icon: '📦',
+    title: ['Stock and deleting an item', 'स्टॉक और सब्ज़ी हटाना', 'இருப்பும் பொருளை நீக்குதலும்'],
+    steps: [
+      ['Open "{items}" and tap the vegetable\'s name to see how much is sold.', '"{items}" खोलें और सब्ज़ी का नाम दबाएँ। कितना बिका, दिखेगा।', '"{items}" திறந்து காய்கறியின் பெயரைத் தொடவும். எவ்வளவு விற்றது என்று தெரியும்.'],
+      ['Choose "{stockIn}" and type what you bought. "{stockLeft}" then goes down with every bill. This is optional.', '"{stockIn}" चुनें और खरीदी मात्रा डालें। हर बिल के साथ "{stockLeft}" घटेगा। यह ज़रूरी नहीं है।', '"{stockIn}" தேர்வுசெய்து வாங்கிய அளவை உள்ளிடவும். ஒவ்வொரு பில்லிலும் "{stockLeft}" குறையும். இது கட்டாயமில்லை.'],
+      ['Spoiled goods or a wrong entry: choose "{stockOut}".', 'खराब माल या गलत एंट्री: "{stockOut}" चुनें।', 'கெட்டுப்போனவை அல்லது தவறான பதிவு: "{stockOut}" தேர்வுசெய்யவும்.'],
+      ['To remove it, tap "{deleteItem}". To bring it back, open "{deletedItems}" at the bottom of "{items}".', 'हटाने के लिए "{deleteItem}" दबाएँ। वापस लाने के लिए "{items}" में सबसे नीचे "{deletedItems}" खोलें।', 'நீக்க "{deleteItem}" தொடவும். மீண்டும் சேர்க்க "{items}" திரையின் கீழே "{deletedItems}" திறக்கவும்.'],
+    ],
+  },
+  {
     icon: '🧾',
     title: ['Make a bill', 'बिल बनाएँ', 'பில் போடுவது'],
     steps: [
