@@ -138,3 +138,8 @@ summary { min-height: 36px; display: flex; align-items: center; font-weight: 700
 details ol { margin: 6px 0 0; padding-left: 24px; }
 details li { margin: 8px 0; }
 .support { display: grid; place-items: center; min-height: 56px; border: 2px solid var(--green); border-radius: 12px; color: var(--green); font-weight: 700; text-decoration: none; }
+
+/* Keyboard open: give the space to the search results. The bill total and Pay button stay. */
+@media (max-height: 480px) {
+  .cart ul { display: none; }
+}

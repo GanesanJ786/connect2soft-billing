@@ -1,12 +1,12 @@
 {
-  "latestVersionCode": 5,
-  "latestVersionName": "1.1.3",
-  "apkUrl": "https://connect2soft.com/app/downloads/connect2soft-billing-1.1.3.apk",
+  "latestVersionCode": 6,
+  "latestVersionName": "1.1.4",
+  "apkUrl": "https://connect2soft.com/app/downloads/connect2soft-billing-1.1.4.apk",
   "forceUpdate": false,
   "releaseNotes": {
-    "en": "Settings now shows your app version in green.",
-    "hi": "सेटिंग में ऐप का संस्करण अब हरे रंग में दिखेगा।",
-    "ta": "அமைப்புகளில் ஆப் பதிப்பு இனி பச்சை நிறத்தில் தெரியும்."
+    "en": "Search results now stay visible while you type.",
+    "hi": "टाइप करते समय अब खोजे गए आइटम दिखते रहेंगे।",
+    "ta": "தட்டச்சு செய்யும்போது தேடிய பொருட்கள் இனி தெரியும்."
   },
   "minSupportedVersionCode": 1
 }
