@@ -10,6 +10,7 @@
     "sync": "npm run build && cap sync",
     "android": "npm run sync && cap run android",
     "release:android": "node scripts/release-android.mjs",
+    "publish:website": "node scripts/publish-website.mjs",
     "check:key": "node scripts/check-key.mjs",
     "check:website": "node scripts/check-website.mjs",
     "ios": "npm run sync && cap run ios",

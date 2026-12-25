@@ -25,11 +25,21 @@ Android does not install older versions over newer ones.
 The site is a Cloudflare Pages project deployed from the `connect2soft_web_site` folder. The app's files live in its `public/app/`
 folder, so every later website deploy keeps them online. **Never delete that folder: installed apps check it for updates.**
 
-1. Copy `index.html`, `logo.svg`, `version.json` and the new APK from `website/app/` into the same places under `public/app/`.
-2. In the website folder run `npm run build`, then `npx wrangler pages deploy ./dist --project-name connect2soft --branch main`.
-   The APK and `version.json` go live together, so the upload order above does not matter here.
-3. Wait two minutes, then run `npm run check:website` in this project. It checks HTTPS, the APK download and file type, the live
-   `latestVersionCode`, that `version.json` is not cached, and that the live APK is identical to yours. It must say **All good**.
+1. Commit the app changes, then run `npm run publish:website`. It saves the release to GitHub, publishes it and runs
+   `npm run check:website`, which must say **All good**. It stops, changing nothing online, if anything is uncommitted or out of date.
+2. To publish by hand instead: copy the files from `website/app/` into `public/app/`, then in the website folder run
+   `npm run build` and `npx wrangler pages deploy ./dist --project-name connect2soft --branch main`.
+
+### What is backed up, and where
+
+| What | Where | How |
+|---|---|---|
+| App code of every release | GitHub `connect2soft-billing`, tags `v1.0.0`, `v1.1.0`, … | automatic with `publish:website` |
+| Every released APK, download page, `version.json` | private GitHub `connect2soft_web_site`, `public/app/` | automatic with `publish:website` |
+| **Signing key and password** | **two safe places of your own** | **by hand**, see below. Never GitHub |
+| Each shop's bills and credit | the shop owner's Google Drive or email | the owner, every evening, in Settings |
+
+To see or rebuild an old release: `git checkout v1.1.0`, and `git checkout main` to return.
 
 Website requirements: HTTPS, and `.apk` served as `application/vnd.android.package-archive`. Do not cache `version.json`.
 
