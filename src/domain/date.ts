@@ -8,3 +8,12 @@ export function daysBefore(date: string, days: number): string {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];
   return businessDate(new Date(y, m - 1, d - days));
 }
+
+/** Whole calendar days from `from` to `to`. */
+export function daysBetween(from: string, to: string): number {
+  const day = (date: string) => {
+    const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+    return Date.UTC(y, m - 1, d) / 86_400_000;
+  };
+  return day(to) - day(from);
+}

@@ -4,7 +4,7 @@ import { HELP, helpText } from '../src/i18n/help';
 
 describe('help', () => {
   const texts = HELP.flatMap((topic) => [topic.title, ...topic.steps]);
-  it('covers prices, stock, bills, credit, backup and update', () => expect(HELP).toHaveLength(6));
+  it('covers prices, stock, bills, credit, customers, backup and update', () => expect(HELP).toHaveLength(7));
   it('names only buttons that exist, the same ones in every language', () => {
     for (const text of texts) {
       const keys = text.map((s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!).sort());

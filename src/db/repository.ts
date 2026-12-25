@@ -1,6 +1,8 @@
 import { VEGETABLES } from '../data/vegetables';
 import { newCustomerCode, normalizeCustomerCode, normalizePhone } from '../domain/customer';
-import { businessDate } from '../domain/date';
+import { ageCredit, type Ages } from '../domain/ageing';
+import { businessDate, daysBetween } from '../domain/date';
+import { pointsFor } from '../domain/loyalty';
 import { assertAmount, billTotals, creditDue, lineTotal, MAX_QTY_MILLI, qtyForAmount } from '../domain/money';
 import { hashSecret, isValidPin, LOCK_SECONDS, MAX_TRIES, newSalt } from '../domain/pin';
 import { normalizeUpiId } from '../domain/upi';
@@ -22,6 +24,8 @@ export interface Shop {
   paper_width_mm: 58 | 80;
   /** Empty when the shop has not set one. */
   upi_id: string;
+  /** Bill amount that earns one loyalty point. */
+  paise_per_point: number;
 }
 export interface PricedItem {
   id: string;
@@ -48,7 +52,23 @@ export interface Customer {
   customer_code: string;
   name: string;
   phone: string;
+  /** The customer agreed to get bills on WhatsApp. */
+  whatsapp_consent: 0 | 1;
   due_paise: number;
+  points: number;
+  visits: number;
+  purchase_paise: number;
+  /** Date of the latest bill, or null. Cancelled bills never count. */
+  last_visit: string | null;
+}
+export interface CustomerAnalytics {
+  /** Customers who bought in the period, and those of them with an earlier or second bill. */
+  active: number;
+  repeat: number;
+  top: { id: string; name: string; purchase: number; bills: number }[];
+  /** Last visit 7–14, 15–29 and 30+ days ago. */
+  notVisited: [Customer[], Customer[], Customer[]];
+  ageing: { id: string; name: string; due: number; ages: Ages }[];
 }
 export interface BillLine {
   item_id: string;
@@ -66,7 +86,11 @@ export interface Bill {
   bill_date: string;
   status: 'completed' | 'void';
   created_at: string;
+  customer_id: string | null;
   customer_name: string | null;
+  customer_phone: string | null;
+  customer_code: string | null;
+  whatsapp_consent: 0 | 1 | null;
   subtotal_paise: number;
   discount_paise: number;
   round_off_paise: number;
@@ -133,6 +157,16 @@ export interface Analytics {
 const DUE_SQL = `
   COALESCE((SELECT SUM(b.credit_paise) FROM bills b WHERE b.customer_id = c.id AND b.status = 'completed'), 0)
   - COALESCE((SELECT SUM(p.amount_paise) FROM credit_payments p WHERE p.customer_id = c.id), 0)`;
+
+const CUSTOMER_SQL = `
+  SELECT c.id, c.customer_code, c.name, c.phone, c.whatsapp_consent, ${DUE_SQL} AS due_paise,
+         COALESCE((SELECT SUM(CASE e.kind WHEN 'earn' THEN e.points ELSE -e.points END)
+           FROM loyalty_entries e LEFT JOIN bills b ON b.id = e.bill_id
+           WHERE e.customer_id = c.id AND (b.id IS NULL OR b.status = 'completed')), 0) AS points,
+         COALESCE(v.visits, 0) AS visits, COALESCE(v.purchase, 0) AS purchase_paise, v.last_visit
+  FROM customers c LEFT JOIN (
+    SELECT customer_id, COUNT(*) AS visits, SUM(total_paise) AS purchase, MAX(bill_date) AS last_visit
+    FROM bills WHERE status = 'completed' AND customer_id IS NOT NULL GROUP BY customer_id) v ON v.customer_id = c.id`;
 
 const id = () => {
   // randomUUID is missing on older Android WebViews; getRandomValues is not.
@@ -301,26 +335,54 @@ export class Repository {
     });
   }
 
+  /** There is no customer export or delete. If one is added, put it behind the owner PIN (PinSheet). */
   customers(shopId: string): Promise<Customer[]> {
-    return this.db.query<Customer>(
-      `SELECT c.id, c.customer_code, c.name, c.phone, ${DUE_SQL} AS due_paise
-       FROM customers c WHERE c.shop_id = ? ORDER BY due_paise DESC, c.name`,
-      [shopId],
+    return this.db.query<Customer>(`${CUSTOMER_SQL} WHERE c.shop_id = ? ORDER BY due_paise DESC, c.name`, [shopId]);
+  }
+
+  async customer(shopId: string, customerId: string): Promise<Customer | null> {
+    return (await this.db.query<Customer>(`${CUSTOMER_SQL} WHERE c.shop_id = ? AND c.id = ?`, [shopId, customerId]))[0] ?? null;
+  }
+
+  /** For the scanner: null when the text is not a code of one of this shop's customers. */
+  async customerByCode(shopId: string, text: string): Promise<Customer | null> {
+    const code = normalizeCustomerCode(text);
+    if (!code) return null;
+    return (await this.db.query<Customer>(`${CUSTOMER_SQL} WHERE c.shop_id = ? AND c.customer_code = ?`, [shopId, code]))[0] ?? null;
+  }
+
+  async setConsent(shopId: string, customerId: string, agreed: boolean): Promise<void> {
+    const at = this.now().toISOString();
+    await this.db.transaction((tx) =>
+      tx.run('UPDATE customers SET whatsapp_consent = ?, consent_at = ?, updated_at = ? WHERE id = ? AND shop_id = ?', [
+        agreed ? 1 : 0, agreed ? at : null, at, customerId, shopId,
+      ]),
     );
   }
 
-  async addCustomer(shopId: string, name: string, phoneText: string): Promise<Customer> {
+  /** Newest first, cancelled ones included and marked. */
+  customerBills(shopId: string, customerId: string, limit = 10): Promise<(BillSummary & { bill_date: string })[]> {
+    return this.db.query(
+      `SELECT b.id, b.bill_no, b.bill_date, b.created_at, NULL AS customer_name, b.total_paise, b.status
+       FROM bills b WHERE b.shop_id = ? AND b.customer_id = ? ORDER BY b.bill_no DESC LIMIT ?`,
+      [shopId, customerId, limit],
+    );
+  }
+
+  async addCustomer(shopId: string, name: string, phoneText: string, consent = false): Promise<Customer> {
     const phone = normalizePhone(phoneText);
     if (!name.trim()) throw new AppError('errName');
     if (!phone) throw new AppError('errPhone');
     const at = this.now().toISOString();
-    const customer = { id: id(), customer_code: newCustomerCode(), name: name.trim(), phone };
+    const customer = {
+      id: id(), customer_code: newCustomerCode(), name: name.trim(), phone, whatsapp_consent: consent ? 1 : 0,
+    } as const;
     await this.db.transaction(async (tx) => {
       const taken = await tx.query('SELECT id FROM customers WHERE shop_id = ? AND phone = ?', [shopId, phone]);
       if (taken.length) throw new AppError('errPhoneExists');
-      await insert(tx, 'customers', { ...customer, shop_id: shopId, created_at: at, updated_at: at });
+      await insert(tx, 'customers', { ...customer, consent_at: consent ? at : null, shop_id: shopId, created_at: at, updated_at: at });
     });
-    return { ...customer, due_paise: 0 };
+    return { ...customer, due_paise: 0, points: 0, visits: 0, purchase_paise: 0, last_visit: null };
   }
 
   async collectCredit(shopId: string, customerId: string, amount: number, mode: PayMode): Promise<void> {
@@ -359,6 +421,7 @@ export class Repository {
     const credit = creditDue(totals.total, input.cash, input.upi);
     if (credit > 0 && !input.customerId) throw new AppError('errCreditCustomer');
 
+    const points = input.customerId ? pointsFor(totals.total, shop.paise_per_point) : 0;
     const billId = id();
     const now = this.now();
     const at = now.toISOString();
@@ -378,13 +441,19 @@ export class Repository {
           await insert(tx, 'payments', { id: id(), shop_id: shop.id, bill_id: billId, mode, amount_paise: input[mode], created_at: at });
         }
       }
+      if (points > 0) {
+        await insert(tx, 'loyalty_entries', {
+          id: id(), shop_id: shop.id, customer_id: input.customerId, bill_id: billId, kind: 'earn', points, created_at: at,
+        });
+      }
     });
     return this.bill(billId);
   }
 
   async bill(billId: string): Promise<Bill> {
     const [bill] = await this.db.query<Omit<Bill, 'lines' | 'payments'>>(
-      `SELECT b.id, b.bill_no, b.bill_date, b.status, b.created_at, c.name AS customer_name, b.subtotal_paise, b.discount_paise,
+      `SELECT b.id, b.bill_no, b.bill_date, b.status, b.created_at, b.customer_id, c.name AS customer_name,
+              c.phone AS customer_phone, c.customer_code, c.whatsapp_consent, b.subtotal_paise, b.discount_paise,
               b.round_off_paise, b.total_paise, b.credit_paise
        FROM bills b LEFT JOIN customers c ON c.id = b.customer_id WHERE b.id = ?`,
       [billId],
@@ -553,6 +622,42 @@ export class Repository {
       profit: sum((i) => i.profit ?? 0) + b!.adjust,
       salesWithoutCost: sum((i) => i.without_cost),
       items: items.map(({ without_cost: _, ...i }) => i),
+    };
+  }
+
+  /** Only bills with a customer count; walk-ins are nobody's visit. */
+  async customerAnalytics(shopId: string, from: string, to: string): Promise<CustomerAnalytics> {
+    const today = businessDate(this.now());
+    const period = await this.db.query<{ id: string; name: string; purchase: number; bills: number; ever: number }>(
+      `SELECT c.id, c.name, SUM(b.total_paise) AS purchase, COUNT(*) AS bills,
+              (SELECT COUNT(*) FROM bills e WHERE e.customer_id = c.id AND e.status = 'completed' AND e.bill_date <= ?) AS ever
+       FROM bills b JOIN customers c ON c.id = b.customer_id
+       WHERE b.shop_id = ? AND b.bill_date BETWEEN ? AND ? AND b.status = 'completed'
+       GROUP BY c.id, c.name ORDER BY purchase DESC, c.name`,
+      [to, shopId, from, to],
+    );
+    const all = await this.customers(shopId);
+    const notVisited: CustomerAnalytics['notVisited'] = [[], [], []];
+    for (const c of all) {
+      const days = c.last_visit ? daysBetween(c.last_visit, today) : 0;
+      if (days >= 7) notVisited[days >= 30 ? 2 : days >= 15 ? 1 : 0].push(c);
+    }
+    const credits = await this.db.query<{ customer_id: string; date: string; amount: number }>(
+      `SELECT customer_id, bill_date AS date, credit_paise AS amount FROM bills
+       WHERE shop_id = ? AND status = 'completed' AND credit_paise > 0`,
+      [shopId],
+    );
+    const ageing = all.filter((c) => c.due_paise > 0).map((c) => {
+      const own = credits.filter((x) => x.customer_id === c.id);
+      const paid = own.reduce((n, x) => n + x.amount, 0) - c.due_paise;
+      return { id: c.id, name: c.name, due: c.due_paise, ages: ageCredit(own, paid, today) };
+    });
+    return {
+      active: period.length,
+      repeat: period.filter((p) => p.ever > 1).length,
+      top: period.slice(0, 10).map(({ ever: _, ...p }) => p),
+      notVisited,
+      ageing,
     };
   }
 }

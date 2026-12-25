@@ -155,6 +155,23 @@ export const MIGRATIONS: string[][] = [
     )`,
     `CREATE INDEX idx_stock_entries_item ON stock_entries(shop_id, item_id)`,
   ],
+  // 4: WhatsApp consent and loyalty points (app 1.3.0)
+  [
+    `ALTER TABLE customers ADD COLUMN whatsapp_consent INTEGER NOT NULL DEFAULT 0 CHECK (whatsapp_consent IN (0,1))`,
+    `ALTER TABLE customers ADD COLUMN consent_at TEXT`,
+    `ALTER TABLE shops ADD COLUMN paise_per_point INTEGER NOT NULL DEFAULT 10000 CHECK (paise_per_point > 0)`,
+    // Nothing writes 'redeem' until offers are built.
+    `CREATE TABLE loyalty_entries (
+      id TEXT PRIMARY KEY NOT NULL,
+      shop_id TEXT NOT NULL REFERENCES shops(id),
+      customer_id TEXT NOT NULL REFERENCES customers(id),
+      bill_id TEXT REFERENCES bills(id),
+      kind TEXT NOT NULL CHECK (kind IN ('earn','redeem')),
+      points INTEGER NOT NULL CHECK (points > 0),
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE INDEX idx_loyalty_customer ON loyalty_entries(customer_id)`,
+  ],
 ];
 
 /**
@@ -163,5 +180,5 @@ export const MIGRATIONS: string[][] = [
  * left out on purpose.
  */
 export const BACKUP_TABLES: readonly string[] = [
-  'shops', 'items', 'stock_entries', 'daily_prices', 'customers', 'bills', 'bill_items', 'payments', 'credit_payments', 'sync_queue',
+  'shops', 'items', 'stock_entries', 'daily_prices', 'customers', 'bills', 'bill_items', 'payments', 'credit_payments', 'loyalty_entries', 'sync_queue',
 ];

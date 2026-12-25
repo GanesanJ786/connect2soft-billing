@@ -22,6 +22,24 @@ section, then section 1, because every fix arrives as an update.
 
 The app is ready for a shop only when every row says Pass **and** the signing key backup is checked (last section).
 
+## 0a. Customer QR, phone and WhatsApp (new in 1.3.0)
+
+Use a second phone with WhatsApp as the customer. Take a screenshot at each 📷.
+
+- [ ] Walk-in: Tomato > 1 kg > Pay > Save bill. Only four taps, nothing asks for a customer, and the bill has no customer QR. 📷
+- [ ] 👤 > **Add customer** with the second phone's number. The name appears on a green strip in Billing. 📷
+- [ ] Sell something for ₹100 or more on **Credit** and save. The bill shows the QR "Show this QR next time". 📷
+- [ ] **WhatsApp** > **Yes**. The right chat opens with the bill typed in. Tap Send. 📷
+- [ ] On the second phone, tap the link in the message. It shows the customer's QR. 📷
+- [ ] New bill > 📷 > scan the QR on the second phone. Count the seconds: ______ (target: under 3). The name and due appear. 📷
+- [ ] Remove with ✕. 👤 > type the **last 4 digits**. The customer is found with due, last visit and total purchase. 📷
+- [ ] Pay > **Credit** without a customer: Save bill stays off.
+- [ ] Aeroplane mode: scan and phone search still work.
+- [ ] Phone settings > Connect2Soft > turn the camera off. 📷 now asks for the code under the QR, and typing it works. Turn it on again.
+- [ ] Cancel the credit bill in Day-end. The customer's due, points and purchase go back down.
+- [ ] **Analytics**: repeat customers, top customers, credit by age, not visited. 📷
+- [ ] Back up, restore on another phone. The same QR still finds the customer, with the same points and WhatsApp choice.
+
 ## 0. Items and stock (new in 1.2.0)
 
 - [ ] **Prices** → tap **Tomato**. "Sold so far" matches the bills you made.

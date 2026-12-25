@@ -4,13 +4,17 @@ import { billTotals, creditDue, formatRupees, parseRupees } from '../domain/mone
 import { normalizeUpiId, upiLink } from '../domain/upi';
 import { useApp } from '../ui/app-context';
 import { Amount, Choice, Field, Sheet, useBusy } from '../ui/components';
+import { CustomerChip } from '../ui/CustomerChip';
 import { QrImage } from '../ui/QrImage';
-import { CustomerPicker } from './Customers';
+import { ScanSheet } from '../ui/ScanSheet';
+import { PickCustomerSheet } from './Customers';
 
 type Method = 'cash' | 'upi' | 'credit' | 'split';
 
-export function PaymentSheet({ cart, subtotal, onClose, onSaved }: {
+export function PaymentSheet({ cart, customer, setCustomer, subtotal, onClose, onSaved }: {
   cart: CartLine[];
+  customer: Customer | null;
+  setCustomer: (customer: Customer | null) => void;
   subtotal: number;
   onClose: () => void;
   onSaved: (bill: Bill) => void;
@@ -20,8 +24,7 @@ export function PaymentSheet({ cart, subtotal, onClose, onSaved }: {
   const [discountText, setDiscountText] = useState('');
   const [cashText, setCashText] = useState('');
   const [upiText, setUpiText] = useState('');
-  const [customer, setCustomer] = useState<Customer | null>(null);
-  const [picking, setPicking] = useState(false);
+  const [finding, setFinding] = useState<'search' | 'scan' | null>(null);
   const [busy, run] = useBusy();
 
   const amount = (text: string) => (text.trim() === '' ? 0 : parseRupees(text));
@@ -40,16 +43,12 @@ export function PaymentSheet({ cart, subtotal, onClose, onSaved }: {
       onSaved(await repo.saveBill(shop, { lines: cart, customerId: customer?.id ?? null, discount, cash, upi }));
     }));
 
-  if (picking) {
-    return (
-      <Sheet title={t('chooseCustomer')} onClose={() => setPicking(false)}>
-        <CustomerPicker onPick={(c) => {
-          setCustomer(c);
-          setPicking(false);
-        }} />
-      </Sheet>
-    );
-  }
+  const pick = (c: Customer) => {
+    setCustomer(c);
+    setFinding(null);
+  };
+  if (finding === 'scan') return <ScanSheet onFound={pick} onClose={() => setFinding(null)} />;
+  if (finding === 'search') return <PickCustomerSheet onPick={pick} onScan={() => setFinding('scan')} onClose={() => setFinding(null)} />;
   return (
     <Sheet title={t('pay')} onClose={onClose}>
       <Amount label={t('total')} value={formatRupees(totals.total)} strong />
@@ -71,13 +70,14 @@ export function PaymentSheet({ cart, subtotal, onClose, onSaved }: {
           <p className="muted">{t('upiCheck')}</p>
         </figure>
       ) : <p className="muted">{t('upiMissing')}</p>)}
-      <div className="row">
-        <button className="customer-pick grow" onClick={() => setPicking(true)}>
-          👤 {customer ? `${customer.name} · ${customer.phone}` : `${t('chooseCustomer')}${method === 'credit' ? '' : ` (${t('optional')})`}`}
-        </button>
-        {customer && <button className="icon" aria-label={t('remove')} onClick={() => setCustomer(null)}>✕</button>}
-      </div>
-      {customer && customer.due_paise > 0 && <Amount label={t('due')} value={formatRupees(customer.due_paise)} />}
+      {customer ? <CustomerChip customer={customer} onChange={() => setFinding('search')} onRemove={() => setCustomer(null)} /> : (
+        <div className="row">
+          <button className="customer-pick grow" onClick={() => setFinding('search')}>
+            👤 {t('chooseCustomer')}{method === 'credit' ? '' : ` (${t('optional')})`}
+          </button>
+          <button aria-label={t('scanQr')} onClick={() => setFinding('scan')}>📷</button>
+        </div>
+      )}
       {credit > 0 && <Amount label={t('creditGiven')} value={formatRupees(credit)} />}
       {needsCustomer && <p className="warn">{t('errCreditCustomer')}</p>}
       <button className="primary big" disabled={busy || !discountOk || !paidOk || needsCustomer} onClick={save}>

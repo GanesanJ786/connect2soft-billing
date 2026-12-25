@@ -34,6 +34,7 @@ if (!existsSync(signing)) stop(`Signing key not found at ${signing}. Restore it 
 
 run('npm', ['test']);
 run('npm', ['run', 'build']);
+run('npm', ['run', 'build:qr']);
 run('npx', ['cap', 'sync', 'android']);
 run('./gradlew', ['assembleRelease'], join(root, 'android'));
 const built = join(root, 'android/app/build/outputs/apk/release/app-release.apk');
@@ -63,5 +64,5 @@ writeFileSync(versionFile, `${JSON.stringify({
 console.log(`\nReady: ${v.versionName} (${v.versionCode}), signed with the release key.
 Upload in this order:
   1. website/app/downloads/${name}
-  2. website/app/index.html (if changed)
+  2. website/app/index.html, qr.html and qr.js (if changed)
   3. website/app/version.json   <- last: phones see the update as soon as this is live`);

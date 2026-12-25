@@ -1,4 +1,5 @@
 import type { Bill, Shop } from '../db/repository';
+import { formatCustomerCode, qrPayload } from '../domain/customer';
 import { formatQty, formatRupees } from '../domain/money';
 import { upiLink } from '../domain/upi';
 import { itemName, translate, type StringKey } from '../i18n';
@@ -8,7 +9,7 @@ export type ReceiptLine =
   | { kind: 'text'; text: string; align: 'left' | 'center'; strong?: boolean }
   | { kind: 'pair'; left: string; right: string; strong?: boolean }
   | { kind: 'rule' }
-  | { kind: 'qr'; data: string; caption: string };
+  | { kind: 'qr'; use: 'upi' | 'customer'; data: string; caption: string; note?: string };
 
 /**
  * What the customer still has to send by UPI for this bill: the UPI part, or
@@ -54,10 +55,25 @@ export function buildReceipt(shop: Shop, bill: Bill): ReceiptLine[] {
   const due = upiAmount(bill);
   if (shop.upi_id && due > 0) {
     const data = upiLink({ upiId: shop.upi_id, shopName: shop.name, amountPaise: due, note: `Bill ${bill.bill_no}` });
-    out.push({ kind: 'qr', data, caption: `${t('scanToPay')} ${formatRupees(due)}` });
-    text(shop.upi_id, 'center');
+    out.push({ kind: 'qr', use: 'upi', data, caption: `${t('scanToPay')} ${formatRupees(due)}`, note: shop.upi_id });
     rule();
   }
   text(t('thankYou'), 'center');
+  if (bill.customer_code && bill.status === 'completed') {
+    rule();
+    out.push(customerQr({ customer_code: bill.customer_code }, t('showNextTime')));
+  }
   return out;
+}
+
+const customerQr = (customer: { customer_code: string }, caption: string): ReceiptLine =>
+  ({ kind: 'qr', use: 'customer', data: qrPayload(customer), caption, note: formatCustomerCode(customer.customer_code) });
+
+/** A card the customer can keep. The QR itself holds only the code. */
+export function buildCustomerCard(shop: Shop, customer: { name: string; customer_code: string }): ReceiptLine[] {
+  return [
+    { kind: 'text', text: shop.name, align: 'center', strong: true },
+    { kind: 'text', text: customer.name, align: 'center' },
+    customerQr(customer, translate(shop.language, 'showNextTime')),
+  ];
 }

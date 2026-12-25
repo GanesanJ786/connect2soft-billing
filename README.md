@@ -38,6 +38,7 @@ backup; `npm run check:website` checks the live download.
 - Money is integer paise; quantity is integer thousandths (1000 = 1 kg or 1 piece). No rupee floats.
 - A customer's due is always calculated from bills and credit payments, never stored.
 - Bills keep a copy of item name, price and cost, so later edits do not change old bills.
+- Identifying a customer is optional, except for credit. Bills go to WhatsApp only after the customer agrees.
 - A customer QR contains only the random 12-character `customer_code`: no name, phone or balance.
 - Backups contain every shop table but never the owner PIN. A new table must be added to `BACKUP_TABLES`.
 - Bills are cancelled (`status = 'void'`), never deleted.

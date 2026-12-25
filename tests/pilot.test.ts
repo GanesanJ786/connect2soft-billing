@@ -29,7 +29,7 @@ describe('UPI QR', () => {
     const withUpi = { ...shop, upi_id: 'shop@okaxis' };
     const lines = [{ item: item('Tomato'), qtyMilli: 2000 }]; // ₹60
     const qr = async (pay: object, s = withUpi) =>
-      buildReceipt(s, await repo.saveBill(s, { ...noOne, lines, ...pay })).flatMap((l) => (l.kind === 'qr' ? [/am=([\d.]+)/.exec(l.data)![1]] : []));
+      buildReceipt(s, await repo.saveBill(s, { ...noOne, lines, ...pay })).flatMap((l) => (l.kind === 'qr' && l.use === 'upi' ? [/am=([\d.]+)/.exec(l.data)![1]] : []));
     expect(await qr({ upi: 6000 })).toEqual(['60.00']);
     expect(await qr({ cash: 2000, upi: 4000 })).toEqual(['40.00']);
     expect(await qr({ customerId: c.id, cash: 1000 })).toEqual(['50.00']);
@@ -202,7 +202,7 @@ describe('backup and restore', () => {
     const at = '2026-01-15T04:30:00.000Z';
     await old.transaction((tx) => tx.run("INSERT INTO shops (id, shop_type, name, created_at, updated_at) VALUES ('s', 'vegetable', 'Old Shop', ?, ?)", [at, at]));
     const tables: BackupFile['tables'] = {};
-    for (const t of BACKUP_TABLES.filter((t) => t !== 'stock_entries')) tables[t] = await old.query(`SELECT * FROM ${t}`);
+    for (const t of BACKUP_TABLES.filter((t) => t !== 'stock_entries' && t !== 'loyalty_entries')) tables[t] = await old.query(`SELECT * FROM ${t}`);
     const checksum = createHash('sha256').update(JSON.stringify(tables)).digest('hex');
     const file = parseBackup(JSON.stringify({ app: 'connect2soft-billing', schemaVersion: 2, createdAt: at, checksum, tables }));
     const { repo } = await setup();

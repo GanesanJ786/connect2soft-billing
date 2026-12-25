@@ -16,6 +16,10 @@ check('Download page opens over HTTPS', page.ok && (await page.text()).includes(
 const http = await fetch('http://connect2soft.com/app/', { redirect: 'manual' });
 check('Plain http is sent to https', (http.headers.get('location') ?? '').startsWith('https://'), http.headers.get('location') ?? `HTTP ${http.status}`);
 
+const qr = await fetch(`${SITE}/qr`);
+const qrScript = await fetch(`${SITE}/qr.js`);
+check('Customer QR page opens', qr.ok && (await qr.text()).includes('id="qr"') && qrScript.ok && (await qrScript.text()) === readFileSync(join(siteDir, 'qr.js'), 'utf8'), `HTTP ${qr.status}`);
+
 const res = await fetch(`${SITE}/version.json?t=${Date.now()}`);
 const live = await res.json().catch(() => null);
 check('version.json is readable', res.ok && Number.isInteger(live?.latestVersionCode), live ? `latestVersionCode ${live.latestVersionCode} (${live.latestVersionName})` : `HTTP ${res.status}`);

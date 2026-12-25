@@ -42,7 +42,7 @@ if (existsSync(published) && !readFileSync(published).equals(readFileSync(join(f
   stop(`${apk} was already published with different contents. Release a higher version.`);
 }
 copyFileSync(join(from, 'downloads', apk), published);
-for (const f of ['index.html', 'logo.svg', 'version.json']) copyFileSync(join(from, f), join(target, f));
+for (const f of ['index.html', 'qr.html', 'qr.js', 'logo.svg', 'version.json']) copyFileSync(join(from, f), join(target, f));
 
 console.log('\n1/3 Saving to GitHub');
 if (!git(root, 'tag', '--list', tag)) git(root, 'tag', '-a', tag, '-m', `Connect2Soft Billing ${tag}`);

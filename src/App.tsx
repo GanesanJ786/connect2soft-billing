@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { openRepository } from './db';
-import type { Bill, CartLine, Repository, Shop } from './db/repository';
+import type { Bill, CartLine, Customer, Repository, Shop } from './db/repository';
 import { AppError, deviceLanguage, translate, type StringKey } from './i18n';
 import { AnalyticsScreen } from './screens/Analytics';
 import { BillingScreen } from './screens/Billing';
@@ -56,6 +56,7 @@ function Shell({ repo, initialShop }: { repo: Repository; initialShop: Shop }) {
   const [tab, setTab] = useState<Tab>('billing');
   // Lives here so that an unfinished bill survives switching screens.
   const [cart, setCart] = useState<CartLine[]>([]);
+  const [customer, setCustomer] = useState<Customer | null>(null);
   const [savedBill, setSavedBill] = useState<Bill | null>(null);
   const [update, setUpdate] = useState<AvailableUpdate | null>(null);
   const [helping, setHelping] = useState(false);
@@ -79,6 +80,7 @@ function Shell({ repo, initialShop }: { repo: Repository; initialShop: Shop }) {
       },
       replaceShop: (next) => {
         setCart([]);
+        setCustomer(null);
         setSavedBill(null);
         setShop(next);
       },
@@ -120,7 +122,7 @@ function Shell({ repo, initialShop }: { repo: Repository; initialShop: Shop }) {
         <button aria-label={context.t('help')} onClick={() => setHelping(true)}>?</button>
       </header>
       <main key={tab + shop.id}>
-        {tab === 'billing' && <BillingScreen cart={cart} setCart={setCart} savedBill={savedBill} setSavedBill={setSavedBill} />}
+        {tab === 'billing' && <BillingScreen cart={cart} setCart={setCart} customer={customer} setCustomer={setCustomer} savedBill={savedBill} setSavedBill={setSavedBill} />}
         {tab === 'items' && <ItemsScreen />}
         {tab === 'customers' && <CustomersScreen />}
         {tab === 'dayEnd' && <DayEndScreen />}

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<title>Your shop QR</title>
+<style>
+  body { margin: 0; font: 18px/1.5 system-ui, sans-serif; color: #1c1917; background: #fff; text-align: center; }
+  main { max-width: 420px; margin: 0 auto; padding: 24px 20px; }
+  h1 { font-size: 1.3rem; margin: 0 0 4px; }
+  p { margin: 4px 0; }
+  #qr svg { width: 100%; height: auto; }
+  #code { font: 700 1.3rem ui-monospace, monospace; }
+  .bad, [data-state=bad] .ok { display: none; }
+  [data-state=bad] .bad { display: block; }
+</style>
+</head>
+<body>
+<main>
+  <div class="ok">
+    <h1>Show this QR at the shop</h1>
+    <p lang="hi">दुकान पर यह QR दिखाएँ</p>
+    <p lang="ta">கடையில் இந்த QR-ஐக் காட்டவும்</p>
+    <div id="qr"></div>
+    <p id="code"></p>
+  </div>
+  <div class="bad">
+    <h1>This link is not complete</h1>
+    <p>Open it again from the bill on WhatsApp.</p>
+  </div>
+</main>
+<script src="qr.js"></script>
+</body>
+</html>

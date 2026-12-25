@@ -1,17 +1,24 @@
 import { useState } from 'react';
 import { businessDate, daysBefore } from '../domain/date';
+import type { Customer } from '../db/repository';
 import { formatQty, formatRupees } from '../domain/money';
 import { itemName } from '../i18n';
 import { useApp } from '../ui/app-context';
 import { Amount, Choice, useLoad } from '../ui/components';
+import { CustomerSheet } from './Customers';
 
 export function AnalyticsScreen() {
-  const { repo, shop, lang, t } = useApp();
+  const { repo, shop, lang, t, attempt } = useApp();
   const [days, setDays] = useState(1);
-  const [data] = useLoad(() => {
+  const [open, setOpen] = useState<Customer | null>(null);
+  const [result, reload] = useLoad(async () => {
     const today = businessDate();
-    return repo.analytics(shop.id, days ? daysBefore(today, days - 1) : '2000-01-01', today);
+    const from = days ? daysBefore(today, days - 1) : '2000-01-01';
+    return { sales: await repo.analytics(shop.id, from, today), people: await repo.customerAnalytics(shop.id, from, today) };
   }, [repo, shop.id, days]);
+  const data = result?.sales;
+  const people = result?.people;
+  const show = (customerId: string) => void attempt(async () => setOpen(await repo.customer(shop.id, customerId)));
   return (
     <div className="stack">
       <Choice value={days} onChange={setDays}
@@ -43,6 +50,60 @@ export function AnalyticsScreen() {
             )}
           </section>
         </>
+      )}
+      {people && (
+        <>
+          <section className="card">
+            <Amount strong label={t('repeatCustomers')}
+              value={people.active ? `${people.repeat} / ${people.active} (${Math.round((people.repeat / people.active) * 100)}%)` : '–'} />
+            <h2>{t('topCustomers')}</h2>
+            {people.top.length === 0 && <p className="muted">{t('nothingHere')}</p>}
+            <ul className="bills">
+              {people.top.map((c) => (
+                <li key={c.id}><button onClick={() => show(c.id)}><span>{c.name} · {c.bills} {t('bills')}</span><b>{formatRupees(c.purchase)}</b></button></li>
+              ))}
+            </ul>
+          </section>
+          <section className="card">
+            <h2>{t('creditAge')}</h2>
+            {people.ageing.length === 0 && <p className="muted">{t('nothingHere')}</p>}
+            <ul className="bills">
+              {people.ageing.map((c) => (
+                <li key={c.id}>
+                  <button onClick={() => show(c.id)}>
+                    <span>
+                      {c.name}
+                      <small>
+                        {c.ages.map((amount, i) => amount > 0 && `${['0–7', '8–15', '16–30', '30+'][i]} ${t('days')}: ${formatRupees(amount)}`).filter(Boolean).join(' · ')}
+                      </small>
+                    </span>
+                    <b className="due">{formatRupees(c.due)}</b>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section className="card">
+            <h2>{t('notVisited')}</h2>
+            {people.notVisited.map((group, i) => (
+              <details key={i}>
+                <summary>{['7–14', '15–29', '30+'][i]} {t('days')} ({group.length})</summary>
+                <ul className="bills">
+                  {group.map((c) => (
+                    <li key={c.id}><button onClick={() => setOpen(c)}><span>{c.name}</span><b>{formatRupees(c.purchase_paise)}</b></button></li>
+                  ))}
+                </ul>
+              </details>
+            ))}
+          </section>
+        </>
+      )}
+      {open && (
+        <CustomerSheet customer={open} onClose={() => setOpen(null)} onChanged={() => void reload()}
+          onPaid={() => {
+            setOpen(null);
+            void reload();
+          }} />
       )}
     </div>
   );

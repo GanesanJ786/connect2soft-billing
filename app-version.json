@@ -1,11 +1,11 @@
 {
-  "versionCode": 7,
-  "versionName": "1.2.0",
+  "versionCode": 8,
+  "versionName": "1.3.0",
   "minSupportedVersionCode": 1,
   "forceUpdate": false,
   "releaseNotes": {
-    "en": "See how much of each item is sold and left. Add stock. Delete items you do not sell.",
-    "hi": "हर सब्ज़ी कितनी बिकी और कितनी बची, देखें। स्टॉक जोड़ें। जो नहीं बेचते, उसे हटाएँ।",
-    "ta": "ஒவ்வொரு பொருளும் எவ்வளவு விற்றது, மீதி எவ்வளவு என்று பார்க்கலாம். இருப்பு சேர்க்கலாம். விற்காத பொருளை நீக்கலாம்."
+    "en": "Scan a customer's QR or search by the last 4 digits. Send the bill on WhatsApp. Points and repeat-customer reports.",
+    "hi": "ग्राहक का QR स्कैन करें या आखिरी 4 अंकों से खोजें। WhatsApp पर बिल भेजें। पॉइंट और दोबारा आए ग्राहकों की रिपोर्ट।",
+    "ta": "வாடிக்கையாளர் QR-ஐ ஸ்கேன் செய்யலாம் அல்லது கடைசி 4 இலக்கங்களால் தேடலாம். WhatsApp-இல் பில் அனுப்பலாம். புள்ளிகள், மீண்டும் வருபவர்கள் அறிக்கை."
   }
 }

@@ -1,17 +1,22 @@
-import { useState } from 'react';
-import { cartLineTotal, type Bill, type CartLine, type PricedItem } from '../db/repository';
+import { useEffect, useState } from 'react';
+import { cartLineTotal, type Bill, type CartLine, type Customer, type PricedItem } from '../db/repository';
 import { formatQty, formatRupees, lineTotal, paiseToInput, parseQty, parseRupees, qtyForAmount } from '../domain/money';
 import { itemName } from '../i18n';
 import { useApp } from '../ui/app-context';
 import { Choice, Field, Sheet, useLoad } from '../ui/components';
+import { CustomerChip } from '../ui/CustomerChip';
+import { ScanSheet } from '../ui/ScanSheet';
 import { BillPreview } from './BillPreview';
+import { PickCustomerSheet } from './Customers';
 import { PaymentSheet } from './PaymentSheet';
 
 const isBelowCost = (i: PricedItem) => i.cost_paise !== null && i.price_paise !== null && i.price_paise < i.cost_paise;
 
-export function BillingScreen({ cart, setCart, savedBill, setSavedBill }: {
+export function BillingScreen({ cart, setCart, customer, setCustomer, savedBill, setSavedBill }: {
   cart: CartLine[];
   setCart: (cart: CartLine[]) => void;
+  customer: Customer | null;
+  setCustomer: (customer: Customer | null) => void;
   savedBill: Bill | null;
   setSavedBill: (bill: Bill | null) => void;
 }) {
@@ -20,6 +25,17 @@ export function BillingScreen({ cart, setCart, savedBill, setSavedBill }: {
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<PricedItem | null>(null);
   const [paying, setPaying] = useState(false);
+  const [finding, setFinding] = useState<'search' | 'scan' | null>(null);
+  const pick = (c: Customer) => {
+    setCustomer(c);
+    setFinding(null);
+  };
+  useEffect(() => {
+    // The due may have been collected on the Credit screen in the meantime.
+    let current = true;
+    if (customer) repo.customer(shop.id, customer.id).then((c) => current && setCustomer(c), console.error);
+    return () => void (current = false);
+  }, []);
 
   const query = search.trim().toLowerCase();
   const shown = (items ?? []).filter((i) =>
@@ -38,8 +54,13 @@ export function BillingScreen({ cart, setCart, savedBill, setSavedBill }: {
 
   return (
     <div className="billing">
-      <input className="search" type="search" placeholder={t('search')} aria-label={t('search')} value={search}
-        onChange={(e) => setSearch(e.target.value)} />
+      <div className="row">
+        <input className="search grow" type="search" placeholder={t('search')} aria-label={t('search')} value={search}
+          onChange={(e) => setSearch(e.target.value)} />
+        <button className="find" aria-label={t('scanQr')} onClick={() => setFinding('scan')}>📷</button>
+        <button className="find" aria-label={t('chooseCustomer')} onClick={() => setFinding('search')}>👤</button>
+      </div>
+      {customer && <CustomerChip customer={customer} onChange={() => setFinding('search')} onRemove={() => setCustomer(null)} />}
       <div className="grid">
         {shown.map((i) => {
           const line = cart.find((l) => l.item.id === i.id);
@@ -68,22 +89,28 @@ export function BillingScreen({ cart, setCart, savedBill, setSavedBill }: {
               ))}
             </ul>
             <div className="row">
-              <button onClick={() => setCart([])}>{t('clearBill')}</button>
+              <button onClick={() => {
+                setCart([]);
+                setCustomer(null);
+              }}>{t('clearBill')}</button>
               <button className="primary grow" onClick={() => setPaying(true)}>{t('pay')} {formatRupees(subtotal)}</button>
             </div>
           </>
         )}
       </section>
 
+      {finding === 'scan' && <ScanSheet onFound={pick} onClose={() => setFinding(null)} />}
+      {finding === 'search' && <PickCustomerSheet onPick={pick} onScan={() => setFinding('scan')} onClose={() => setFinding(null)} />}
       {editing && (
         <QuantitySheet item={editing} current={cart.find((l) => l.item.id === editing.id)}
           onSave={(line) => setLine(editing, line)} onClose={() => setEditing(null)} />
       )}
       {paying && (
-        <PaymentSheet cart={cart} subtotal={subtotal} onClose={() => setPaying(false)}
+        <PaymentSheet cart={cart} customer={customer} setCustomer={setCustomer} subtotal={subtotal} onClose={() => setPaying(false)}
           onSaved={(bill) => {
             setPaying(false);
             setCart([]);
+            setCustomer(null);
             setSavedBill(bill);
           }} />
       )}

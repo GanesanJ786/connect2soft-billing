@@ -47,6 +47,16 @@ export const HELP: HelpTopic[] = [
     ],
   },
   {
+    icon: '📷',
+    title: ['Know a returning customer', 'पुराने ग्राहक को पहचानें', 'மீண்டும் வரும் வாடிக்கையாளரை அறிய'],
+    steps: [
+      ['This is optional. Other bills need no name or phone.', 'यह ज़रूरी नहीं है। बाकी बिल में नाम या फ़ोन नहीं चाहिए।', 'இது கட்டாயமில்லை. மற்ற பில்களுக்குப் பெயர், எண் தேவையில்லை.'],
+      ['In "{billing}", tap 📷 and scan the QR on the customer\'s old bill. Or tap 👤 and type the last 4 digits of the phone number.', '"{billing}" में 📷 दबाकर ग्राहक के पुराने बिल का QR स्कैन करें। या 👤 दबाकर फ़ोन के आखिरी 4 अंक डालें।', '"{billing}" திரையில் 📷 தொட்டு வாடிக்கையாளரின் பழைய பில்லில் உள்ள QR-ஐ ஸ்கேன் செய்யவும். அல்லது 👤 தொட்டு எண்ணின் கடைசி 4 இலக்கங்களை உள்ளிடவும்.'],
+      ['Check the name before giving credit.', 'उधार देने से पहले नाम जाँचें।', 'கடன் கொடுக்கும் முன் பெயரைச் சரிபார்க்கவும்.'],
+      ['After "{saveBill}", tap "{sendWhatsapp}" to send the bill, if the customer agrees.', '"{saveBill}" के बाद, ग्राहक राज़ी हो तो बिल भेजने के लिए "{sendWhatsapp}" दबाएँ।', '"{saveBill}" செய்த பிறகு, வாடிக்கையாளர் சம்மதித்தால் பில் அனுப்ப "{sendWhatsapp}" தொடவும்.'],
+    ],
+  },
+  {
     icon: '💾',
     title: ['Back up every evening', 'रोज़ शाम बैकअप लें', 'தினமும் மாலையில் காப்புப்பிரதி எடுக்கவும்'],
     steps: [
