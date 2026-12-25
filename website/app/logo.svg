@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -4 100 100"><defs><mask id="c2s-m" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="90">
+<rect width="100" height="90" fill="#fff"/>
+<ellipse cx="53.5" cy="44" rx="34.5" ry="27" transform="rotate(-23 53.5 44)" fill="#000"/>
+<polygon points="56,40 64,-5 110,-5 110,37" fill="#000"/>
+<path d="M0 52 C 12 60, 22 65, 28 68 C 42 75, 56 80, 72 88" fill="none" stroke="#000" stroke-width="3.4"/>
+<path d="M31 34 C 39 20, 62 11, 80 14 C 93 17, 93 34, 84 45 C 78 52, 69 58, 60 61 C 70 51, 78 41, 76 32 C 74 25, 62 22, 51 25 C 43 27, 36 30, 31 34 Z" fill="#000" stroke="#000" stroke-width="5"/>
+</mask></defs>
+<ellipse cx="49" cy="46" rx="45" ry="41" fill="#0b1219" mask="url(#c2s-m)"/>
+<path d="M31 34 C 39 20, 62 11, 80 14 C 93 17, 93 34, 84 45 C 78 52, 69 58, 60 61 C 70 51, 78 41, 76 32 C 74 25, 62 22, 51 25 C 43 27, 36 30, 31 34 Z" fill="#1a7ee0"/></svg>

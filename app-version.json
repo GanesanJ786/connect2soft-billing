@@ -1,0 +1,11 @@
+{
+  "versionCode": 1,
+  "versionName": "1.0.0",
+  "minSupportedVersionCode": 1,
+  "forceUpdate": false,
+  "releaseNotes": {
+    "en": "First pilot version: billing, prices, credit, day-end and analytics.",
+    "hi": "पहला पायलट संस्करण: बिल, दाम, उधार, दिन अंत और विश्लेषण।",
+    "ta": "முதல் சோதனைப் பதிப்பு: பில், விலை, கடன், நாள் முடிவு மற்றும் அலசல்."
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "appId": "com.connect2soft.billing",
+  "appName": "Connect2Soft",
+  "webDir": "dist",
+  "plugins": {
+    "CapacitorSQLite": {
+      "iosDatabaseLocation": "Library/CapacitorDatabase",
+      "iosIsEncryption": false,
+      "androidIsEncryption": false
+    }
+  }
+}

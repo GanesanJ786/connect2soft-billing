@@ -1,0 +1,39 @@
+# Connect2Soft
+
+Offline billing app for small shops (first pilot: a vegetable shop). React + TypeScript + Capacitor 8, SQLite on the phone.
+UI in English, Hindi and Tamil.
+
+## Commands
+
+| | |
+|---|---|
+| `npm install` | once, after cloning |
+| `npm test` | unit and database tests (real SQLite, in memory) |
+| `npm run dev` | run in a browser; data is kept in IndexedDB, for development only |
+| `npm run android` | build, sync and run on a connected phone or emulator |
+| `npm run release:android` | build the signed APK and website files, see [docs/ANDROID_RELEASE.md](docs/ANDROID_RELEASE.md) |
+| `npm run ios` | build, sync and run on a simulator or iPhone |
+| `npm run open:android` / `open:ios` | open Android Studio / Xcode |
+
+After any change under `src/`, run `npm run sync` before building from Android Studio or Xcode.
+
+- **Android:** JDK 21, Android SDK platform 36, `ANDROID_HOME` set. On the phone, enable USB debugging.
+- **iPhone:** Xcode and CocoaPods. Open `ios/App/App.xcworkspace` (not `.xcodeproj`), choose your team under
+  Signing & Capabilities, then Run.
+
+## Layout
+
+- `src/domain`: money, customer identity and date rules. No I/O.
+- `src/db`: `schema.ts` (append-only migrations), `database.ts` (transactions), `repository.ts` (all SQL), drivers for phone and browser.
+- `src/printer`: `receipt.ts` lays out the bill; `printer.ts` has the `Printer` interface and the mock.
+- `src/update`: update check and popup. The Android download/install code is `UpdaterPlugin.java`.
+- `website/app`: download page and `version.json` for connect2soft.com/app.
+- `src/screens`, `src/ui`, `src/i18n`, `src/data`: screens, shared UI, translations, sample vegetables.
+
+## Rules
+
+- Money is integer paise; quantity is integer thousandths (1000 = 1 kg or 1 piece). No rupee floats.
+- A customer's due is always calculated from bills and credit payments, never stored.
+- Bills keep a copy of item name, price and cost, so later edits do not change old bills.
+- A customer QR contains only the random 12-character `customer_code`: no name, phone or balance.
+- `sync_queue` is structure only. Nothing writes to it yet; the first sync must also upload rows created before it.

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<title>Connect2Soft: Android app download</title>
+<meta name="description" content="Offline billing app for small shops, in English, Hindi and Tamil.">
+<style>
+  body { margin: 0; font: 18px/1.5 system-ui, sans-serif; color: #1c1917; background: #f5f5f4; }
+  header { background: #fff; border-bottom: 1px solid #d6d3d1; padding: 20px; }
+  header > div { display: flex; align-items: center; gap: 14px; }
+  header h1 { margin: 0; font-size: 1.8rem; }
+  header p { margin: 4px 0 0; }
+  main, header > div { max-width: 640px; margin: 0 auto; }
+  main { padding: 20px; }
+  .langs { display: flex; gap: 8px; margin-bottom: 20px; }
+  .langs button { flex: 1; min-height: 48px; font: inherit; border: 1px solid #a8a29e; border-radius: 10px; background: #fff; }
+  .langs button[aria-pressed=true] { background: #14532d; color: #fff; }
+  .download, .whatsapp { display: block; text-align: center; padding: 18px; border-radius: 14px; font-size: 1.25rem; font-weight: 700; text-decoration: none; }
+  .download { background: #14532d; color: #fff; }
+  .download[aria-disabled=true] { background: #78716c; }
+  .whatsapp { border: 2px solid #14532d; color: #14532d; background: #fff; }
+  .note { background: #fef3c7; color: #78350f; padding: 12px 14px; border-radius: 10px; }
+  .notes { white-space: pre-line; }
+  li { margin: 8px 0; }
+  h2 { font-size: 1.2rem; margin-top: 32px; }
+  :focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<header><div><img src="logo.svg" alt="" width="64" height="64"><div><h1>Connect2Soft</h1><p data-t="tagline"></p></div></div></header>
+<main>
+  <div class="langs">
+    <button data-lang="en">English</button><button data-lang="hi">हिन्दी</button><button data-lang="ta">தமிழ்</button>
+  </div>
+  <p id="iphone" class="note" data-t="iphone" hidden></p>
+  <p><span data-t="version"></span>: <b id="version">…</b></p>
+  <a id="download" class="download" aria-disabled="true" data-t="download"></a>
+  <p id="failed" class="note" data-t="failed" hidden></p>
+
+  <h2 data-t="installTitle"></h2>
+  <ol id="steps"></ol>
+  <p class="note" data-t="keep"></p>
+
+  <h2 data-t="notesTitle"></h2>
+  <p id="notes" class="notes"></p>
+
+  <h2 data-t="helpTitle"></h2>
+  <a id="whatsapp" class="whatsapp" data-t="whatsapp"></a>
+</main>
+<script>
+// TODO before going live: country code + number, digits only, for example 919800000000.
+const WHATSAPP = '';
+
+const TEXT = {
+  en: {
+    tagline: 'Billing for small shops. Works without internet.',
+    version: 'Version', download: 'Download for Android',
+    failed: 'Could not load the download. Check your internet and reload this page.',
+    iphone: 'This app is for Android phones and tablets only.',
+    installTitle: 'How to install',
+    steps: ['Tap the download button above.', 'Open the downloaded file. If asked, open Settings and turn on "Allow from this source", then go back.', 'Check that the app name is Connect2Soft, then tap Install.', 'If Google Play Protect shows a message, tap Scan app and follow it.', 'Open Connect2Soft and set today\'s prices.'],
+    keep: 'Already installed? Install the new version over the old one. Never uninstall the app: that deletes your bills and credit records.',
+    notesTitle: 'What is new', helpTitle: 'Need help?', whatsapp: 'WhatsApp support', soon: 'WhatsApp number: coming soon',
+  },
+  hi: {
+    tagline: 'छोटी दुकानों के लिए बिलिंग। बिना इंटरनेट चलता है।',
+    version: 'संस्करण', download: 'Android के लिए डाउनलोड करें',
+    failed: 'डाउनलोड नहीं मिला। इंटरनेट जाँचें और पेज फिर खोलें।',
+    iphone: 'यह ऐप केवल Android फ़ोन और टैबलेट के लिए है।',
+    installTitle: 'इंस्टॉल कैसे करें',
+    steps: ['ऊपर डाउनलोड बटन दबाएँ।', 'डाउनलोड हुई फ़ाइल खोलें। पूछने पर सेटिंग में "इस स्रोत से अनुमति दें" चालू करें और वापस आएँ।', 'ऐप का नाम Connect2Soft है, यह देखकर इंस्टॉल दबाएँ।', 'Google Play Protect का संदेश आए तो Scan app दबाएँ और निर्देश मानें।', 'Connect2Soft खोलें और आज के दाम डालें।'],
+    keep: 'पहले से इंस्टॉल है? नया संस्करण पुराने के ऊपर ही इंस्टॉल करें। ऐप कभी न हटाएँ: इससे आपके बिल और उधार मिट जाएँगे।',
+    notesTitle: 'नया क्या है', helpTitle: 'मदद चाहिए?', whatsapp: 'WhatsApp सपोर्ट', soon: 'WhatsApp नंबर: जल्द आएगा',
+  },
+  ta: {
+    tagline: 'சிறிய கடைகளுக்கான பில்லிங். இணையம் இல்லாமல் இயங்கும்.',
+    version: 'பதிப்பு', download: 'Android-க்கு பதிவிறக்கு',
+    failed: 'பதிவிறக்கம் கிடைக்கவில்லை. இணையத்தைச் சரிபார்த்து பக்கத்தை மீண்டும் திறக்கவும்.',
+    iphone: 'இந்த ஆப் Android ஃபோன் மற்றும் டேப்லெட்டுகளுக்கு மட்டுமே.',
+    installTitle: 'நிறுவுவது எப்படி',
+    steps: ['மேலே உள்ள பதிவிறக்கு பொத்தானைத் தொடவும்.', 'பதிவிறக்கிய கோப்பைத் திறக்கவும். கேட்டால், அமைப்பில் "இந்த மூலத்திலிருந்து அனுமதி" என்பதை இயக்கி திரும்பி வரவும்.', 'ஆப் பெயர் Connect2Soft என்று பார்த்து, நிறுவு என்பதைத் தொடவும்.', 'Google Play Protect செய்தி வந்தால், Scan app என்பதைத் தொட்டு வழிமுறையைப் பின்பற்றவும்.', 'Connect2Soft-ஐத் திறந்து இன்றைய விலைகளை உள்ளிடவும்.'],
+    keep: 'ஏற்கனவே நிறுவியுள்ளீர்களா? புதிய பதிப்பை பழையதன் மேலேயே நிறுவவும். ஆப்பை ஒருபோதும் நீக்க வேண்டாம்: உங்கள் பில்களும் கடன் கணக்கும் அழிந்துவிடும்.',
+    notesTitle: 'புதியவை', helpTitle: 'உதவி வேண்டுமா?', whatsapp: 'WhatsApp உதவி', soon: 'WhatsApp எண்: விரைவில்',
+  },
+};
+const $ = (id) => document.getElementById(id);
+let info = null;
+let lang = ['hi', 'ta'].find((l) => navigator.language.toLowerCase().startsWith(l)) || 'en';
+
+function render() {
+  const t = TEXT[lang];
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t[el.dataset.t]; });
+  document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === lang));
+  $('steps').replaceChildren(...t.steps.map((s) => Object.assign(document.createElement('li'), { textContent: s })));
+  if (WHATSAPP) $('whatsapp').href = `https://wa.me/${WHATSAPP}`;
+  else $('whatsapp').textContent = t.soon;
+  if (!info) return;
+  $('version').textContent = info.latestVersionName;
+  $('download').href = info.apkUrl;
+  $('download').removeAttribute('aria-disabled');
+  const n = info.releaseNotes;
+  $('notes').textContent = typeof n === 'string' ? n : (n[lang] || n.en || '');
+}
+document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.lang; render(); }));
+$('iphone').hidden = !/iPhone|iPad/.test(navigator.userAgent);
+render();
+// The same file the app checks, so this page is never out of step with it.
+fetch('version.json', { cache: 'no-store' })
+  .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+  .then((v) => { info = v; render(); })
+  .catch(() => { $('version').textContent = '–'; $('failed').hidden = false; });
+</script>
+</body>
+</html>
