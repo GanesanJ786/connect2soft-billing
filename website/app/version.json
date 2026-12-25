@@ -1,12 +1,12 @@
 {
-  "latestVersionCode": 8,
-  "latestVersionName": "1.3.0",
-  "apkUrl": "https://connect2soft.com/app/downloads/connect2soft-billing-1.3.0.apk",
+  "latestVersionCode": 9,
+  "latestVersionName": "1.4.0",
+  "apkUrl": "https://connect2soft.com/app/downloads/connect2soft-billing-1.4.0.apk",
   "forceUpdate": false,
   "releaseNotes": {
-    "en": "Scan a customer's QR or search by the last 4 digits. Send the bill on WhatsApp. Points and repeat-customer reports.",
-    "hi": "ग्राहक का QR स्कैन करें या आखिरी 4 अंकों से खोजें। WhatsApp पर बिल भेजें। पॉइंट और दोबारा आए ग्राहकों की रिपोर्ट।",
-    "ta": "வாடிக்கையாளர் QR-ஐ ஸ்கேன் செய்யலாம் அல்லது கடைசி 4 இலக்கங்களால் தேடலாம். WhatsApp-இல் பில் அனுப்பலாம். புள்ளிகள், மீண்டும் வருபவர்கள் அறிக்கை."
+    "en": "Join the Connect2Soft cloud with a code: your sales are saved twice a day, and a lost phone can be brought back.",
+    "hi": "कोड से Connect2Soft क्लाउड से जुड़ें: बिक्री दिन में दो बार सेव होगी और फ़ोन खोने पर डेटा वापस आएगा।",
+    "ta": "குறியீட்டால் Connect2Soft கிளவுடில் இணையவும்: விற்பனை தினமும் இருமுறை சேமிக்கப்படும், ஃபோன் தொலைந்தாலும் மீட்கலாம்."
   },
   "minSupportedVersionCode": 1
 }
