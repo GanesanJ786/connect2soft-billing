@@ -1,11 +1,11 @@
 {
-  "versionCode": 3,
-  "versionName": "1.1.1",
+  "versionCode": 4,
+  "versionName": "1.1.2",
   "minSupportedVersionCode": 1,
   "forceUpdate": false,
   "releaseNotes": {
-    "en": "Help on every screen: tap the ? button.",
-    "hi": "हर स्क्रीन पर मदद: ? बटन दबाएँ।",
-    "ta": "எல்லா திரையிலும் உதவி: ? பொத்தானைத் தொடவும்."
+    "en": "Fixed: updating now works on Android 9 and 10.",
+    "hi": "ठीक किया: अब Android 9 और 10 पर भी अपडेट होगा।",
+    "ta": "சரிசெய்யப்பட்டது: Android 9, 10 ஃபோன்களிலும் இனி அப்டேட் ஆகும்."
   }
 }

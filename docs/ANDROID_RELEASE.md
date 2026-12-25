@@ -13,6 +13,9 @@ Pilot shops install the APK from https://connect2soft.com/app/ and later version
 2. Run `npm run release:android`. It runs the tests, builds and signs the APK, checks the key and version, and writes
    `website/app/downloads/connect2soft-billing-<version>.apk` and `website/app/version.json`.
 3. Install the APK over the previous version on a real phone. Check that old bills, credit and prices are still there.
+   On Android 9 and 10, versions before 1.1.2 say "The update file is wrong" when updating. Install the newest APK once by hand
+   from https://connect2soft.com/app/ over the old app. Do not uninstall: that deletes the shop's data.
+   If the updater itself changed, also test it on Android 10.
 4. Upload to the `/app/` folder of the website, in this order: the APK, `index.html` if it changed, then `version.json` **last**.
    Shops are offered the update as soon as `version.json` is live.
 5. Keep every released APK. Never replace an APK that is already published; release a new version instead.

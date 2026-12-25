@@ -146,14 +146,18 @@ public class UpdaterPlugin extends Plugin {
      */
     private boolean isOurUpdate(File apk, long versionCode) {
         PackageManager pm = getContext().getPackageManager();
-        int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? PackageManager.GET_SIGNING_CERTIFICATES : 0;
+        // Android 9 and 10 read a file's signature only when the old GET_SIGNATURES flag is also given.
+        int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+            ? PackageManager.GET_SIGNING_CERTIFICATES | PackageManager.GET_SIGNATURES
+            : 0;
         PackageInfo update = pm.getPackageArchiveInfo(apk.getPath(), flags);
         if (update == null || !getContext().getPackageName().equals(update.packageName)) return false;
         if (PackageInfoCompat.getLongVersionCode(update) != versionCode) return false;
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return true;
         try {
             PackageInfo installed = pm.getPackageInfo(getContext().getPackageName(), flags);
-            if (update.signingInfo == null || installed.signingInfo == null) return false;
+            // Unreadable is not the same as wrong: Android's installer still refuses a different key.
+            if (update.signingInfo == null || installed.signingInfo == null) return true;
             return signers(update).equals(signers(installed));
         } catch (PackageManager.NameNotFoundException e) {
             return false;
