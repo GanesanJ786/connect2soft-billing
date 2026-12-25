@@ -1,11 +1,11 @@
 {
-  "versionCode": 4,
-  "versionName": "1.1.2",
+  "versionCode": 5,
+  "versionName": "1.1.3",
   "minSupportedVersionCode": 1,
   "forceUpdate": false,
   "releaseNotes": {
-    "en": "Fixed: updating now works on Android 9 and 10.",
-    "hi": "ठीक किया: अब Android 9 और 10 पर भी अपडेट होगा।",
-    "ta": "சரிசெய்யப்பட்டது: Android 9, 10 ஃபோன்களிலும் இனி அப்டேட் ஆகும்."
+    "en": "Settings now shows your app version in green.",
+    "hi": "सेटिंग में ऐप का संस्करण अब हरे रंग में दिखेगा।",
+    "ta": "அமைப்புகளில் ஆப் பதிப்பு இனி பச்சை நிறத்தில் தெரியும்."
   }
 }

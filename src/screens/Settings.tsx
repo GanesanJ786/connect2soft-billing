@@ -55,7 +55,7 @@ export function SettingsScreen({ onUpdate }: { onUpdate: (update: AvailableUpdat
       {version && (
         <>
           <button disabled={busy} onClick={checkUpdate}>{t('checkUpdate')}</button>
-          <p className="muted">{t('version')} {version}</p>
+          <p className="good">✓ {t('version')} {version}</p>
         </>
       )}
     </div>
