@@ -7,7 +7,7 @@ import { assertAmount, billTotals, creditDue, lineTotal, MAX_QTY_MILLI, qtyForAm
 import { hashSecret, isValidPin, LOCK_SECONDS, MAX_TRIES, newSalt } from '../domain/pin';
 import { normalizeUpiId } from '../domain/upi';
 import { AppError, type Lang } from '../i18n';
-import { createBackup, restoreBackup, type BackupFile } from './backup';
+import { createBackup, joinCloud, restoreBackup, type BackupFile } from './backup';
 import type { Database, SqlValue, Tx } from './database';
 
 export type Unit = 'kg' | 'piece' | 'bunch';
@@ -563,6 +563,26 @@ export class Repository {
   async restore(file: BackupFile): Promise<Shop> {
     await restoreBackup(this.db, file);
     return (await this.db.query<Shop>('SELECT * FROM shops ORDER BY created_at LIMIT 1'))[0]!;
+  }
+
+  async isInCloud(): Promise<boolean> {
+    return (await this.db.query('SELECT shop_id FROM sync_state')).length > 0;
+  }
+
+  async joinCloud(shopId: string): Promise<void> {
+    await this.db.transaction((tx) => joinCloud(tx, shopId, this.now().toISOString()));
+  }
+
+  async leaveCloud(): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await tx.run('DELETE FROM sync_state');
+      await tx.run('DELETE FROM sync_queue');
+    });
+  }
+
+  /** Only after Connect2Soft's one-time code was accepted online. */
+  async removePin(shopId: string): Promise<void> {
+    await this.db.transaction((tx) => tx.run('DELETE FROM owner_pins WHERE shop_id = ?', [shopId]));
   }
 
   async dayEnd(shopId: string, date: string): Promise<DayEnd> {

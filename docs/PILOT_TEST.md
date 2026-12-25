@@ -22,6 +22,19 @@ section, then section 1, because every fix arrives as an update.
 
 The app is ready for a shop only when every row says Pass **and** the signing key backup is checked (last section).
 
+## 0b. Connect2Soft cloud (new in 1.4.0)
+
+- [ ] On `connect2soft.com/admin`, tap **Add a shop**. Name it "TEST ...". A code appears.
+- [ ] On the phone: **Settings**, **Connect2Soft cloud**, **Join with a code**. Read what is shared, type the code, tap **I agree, join**.
+- [ ] Write the 20-letter recovery code on paper.
+- [ ] Make a bill, tap **Send now**. The bill and the same total are on the admin page. The customer's name is not.
+- [ ] Turn the internet off. Make a bill: just as fast as before. Turn it on again.
+- [ ] Leave the app closed until after 7:00 pm. The admin page shows a new "Last sent" time. Write down how late it was: ______
+- [ ] Next morning: the admin page shows yesterday complete. **Day-end** on the phone shows the same sales, cash and UPI.
+- [ ] Some phones (Xiaomi, Vivo, Oppo, Realme) stop closed apps. If nothing was sent, allow "Autostart" for Connect2Soft in the phone settings and try again.
+- [ ] Forgotten PIN: **Owner forgot the PIN** on the admin page, then **Forgot the PIN** in the app.
+- [ ] Only with a second test phone: **Code for a new phone**, join, type the recovery code. All bills and customers are back, and the old phone says it is no longer joined.
+
 ## 0a. Customer QR, phone and WhatsApp (new in 1.3.0)
 
 Use a second phone with WhatsApp as the customer. Take a screenshot at each 📷.

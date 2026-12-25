@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { cloud, cloudSupported, isResetCode } from '../cloud/cloud';
 import { useApp } from './app-context';
 import { Field, Sheet, useBusy } from './components';
 
@@ -11,6 +12,12 @@ function PinForm({ onUnlocked }: { onUnlocked: () => void }) {
   const [busy, run] = useBusy();
   const submit = () =>
     run(() => attempt(async () => {
+      if (forgot && cloudSupported() && isResetCode(secret)) {
+        await cloud.resetPin(secret);
+        await repo.removePin(shop.id);
+        toast(t('pinRecovered'));
+        return onUnlocked();
+      }
       const result = await repo.checkPin(shop.id, secret);
       setSecret('');
       if (result === 'wrong' || result === 'locked') return toast(t(result === 'wrong' ? 'errPinWrong' : 'errPinLocked'), 'error');
@@ -26,6 +33,7 @@ function PinForm({ onUnlocked }: { onUnlocked: () => void }) {
         ? <Field key="code" label={t('recoveryCode')} value={secret} onChange={(e) => setSecret(e.target.value)} />
         : <Field key="pin" label={t('enterPin')} type="password" inputMode="numeric" value={secret} onChange={(e) => setSecret(e.target.value)} />}
       <button type="submit" className="primary big" disabled={busy || !secret}>🔓 {t('unlock')}</button>
+      {forgot && cloudSupported() && <p className="muted">{t('pinAskUs')}</p>}
       {!forgot && <button type="button" onClick={() => { setForgot(true); setSecret(''); }}>{t('forgotPin')}</button>}
     </form>
   );

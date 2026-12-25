@@ -42,4 +42,5 @@ backup; `npm run check:website` checks the live download.
 - A customer QR contains only the random 12-character `customer_code`: no name, phone or balance.
 - Backups contain every shop table but never the owner PIN. A new table must be added to `BACKUP_TABLES`.
 - Bills are cancelled (`status = 'void'`), never deleted.
-- `sync_queue` is structure only. Nothing writes to it yet; the first sync must also upload rows created before it.
+- Cloud copy (Android, optional): a shop joins with a one-time code. Triggers then note changed rows in `sync_queue`, and `CloudSync.java` sends them at about 7:00 pm and 11:55 pm. Only the fields in `public/sync-spec.json` are sent: never a customer's name, phone or code. Any new table or column must be decided there and in the server's copy.
+- `cloud.json` holds the cloud address. Empty hides the feature. The server side is in the private website repository, folder `supabase`.

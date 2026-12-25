@@ -161,10 +161,10 @@ describe('backup and restore', () => {
   }
   const asFile = async (repo: Repository) => parseBackup(JSON.stringify(await repo.backup()));
 
-  it('covers every table except the PIN', async () => {
+  it('covers every table except the PIN and the cloud place of this phone', async () => {
     const { db } = await setup();
     const all = (await db.query<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")).map((t) => t.name);
-    expect(all.sort()).toEqual([...BACKUP_TABLES, 'owner_pins', 'schema_migrations'].sort());
+    expect(all.sort()).toEqual([...BACKUP_TABLES, 'owner_pins', 'sync_state', 'schema_migrations'].sort());
   });
   it('moves the whole shop to a new phone, row for row', async () => {
     const old = await busyShop();

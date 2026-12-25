@@ -1,3 +1,25 @@
+/** Notes a changed row for the cloud copy, but only on a phone that has joined. */
+const trackChange = (table: string, event: 'INSERT' | 'UPDATE') =>
+  `CREATE TRIGGER sync_${table}_${event.toLowerCase()} AFTER ${event} ON ${table} WHEN EXISTS (SELECT 1 FROM sync_state) BEGIN
+    DELETE FROM sync_queue WHERE id = '${table}:' || NEW.id;
+    ${queueRows(table, 'NEW.shop_id', 'NEW.id', '')};
+  END`;
+
+/**
+ * One waiting entry per row. `payload` is a random mark: the entry is removed after
+ * sending only if the mark is still the same, so a change made meanwhile is not lost.
+ */
+const queueRows = (table: string, shopId: string, rowId: string, from: string) =>
+  `INSERT INTO sync_queue (id, shop_id, table_name, row_id, operation, payload, created_at, updated_at)
+    SELECT '${table}:' || ${rowId}, ${shopId}, '${table}', ${rowId}, 'update', hex(randomblob(8)), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')${from}`;
+
+/** Queues everything the shop has, for the first upload and after a restore. */
+export const QUEUE_ALL: readonly string[] = [
+  'DELETE FROM sync_queue',
+  ...['shops', 'items', 'daily_prices', 'stock_entries', 'customers', 'bills', 'bill_items', 'payments', 'credit_payments', 'loyalty_entries']
+    .map((t) => queueRows(t, t === 'shops' ? 'id' : 'shop_id', 'id', ` FROM ${t}`)),
+];
+
 /**
  * Append-only list of migrations; index + 1 is the version. Never edit one that
  * has shipped. Conventions: ids are UUIDs (mergeable across devices later),
@@ -112,7 +134,7 @@ export const MIGRATIONS: string[][] = [
     )`,
     `CREATE INDEX idx_credit_payments_customer ON credit_payments(customer_id)`,
     `CREATE INDEX idx_credit_payments_date ON credit_payments(shop_id, payment_date)`,
-    // Structure only: nothing writes here until cloud sync is built.
+    // Filled by the triggers of migration 5.
     `CREATE TABLE sync_queue (
       id TEXT PRIMARY KEY NOT NULL,
       shop_id TEXT NOT NULL REFERENCES shops(id),
@@ -172,12 +194,26 @@ export const MIGRATIONS: string[][] = [
     )`,
     `CREATE INDEX idx_loyalty_customer ON loyalty_entries(customer_id)`,
   ],
+  // 5: cloud copy (app 1.4.0). One row in sync_state means this phone has joined.
+  [
+    `CREATE TABLE sync_state (
+      shop_id TEXT PRIMARY KEY NOT NULL REFERENCES shops(id),
+      joined_at TEXT NOT NULL
+    )`,
+    // Left over from backups of older versions; nothing was ever written here.
+    'DELETE FROM sync_queue',
+    trackChange('shops', 'INSERT').replace('NEW.shop_id', 'NEW.id'),
+    trackChange('shops', 'UPDATE').replace('NEW.shop_id', 'NEW.id'),
+    ...['items', 'daily_prices', 'bills'].flatMap((t) => [trackChange(t, 'INSERT'), trackChange(t, 'UPDATE')]),
+    // Only a customer's random ID is ever sent, so later changes do not matter.
+    ...['customers', 'stock_entries', 'bill_items', 'payments', 'credit_payments', 'loyalty_entries'].map((t) => trackChange(t, 'INSERT')),
+  ],
 ];
 
 /**
  * Every table with shop data, parents before children. A new table must be added
- * here or it will be missing from backups (a test checks this). owner_pins is
- * left out on purpose.
+ * here or it will be missing from backups (a test checks this). owner_pins and
+ * sync_state belong to the phone, not the shop, and are left out on purpose.
  */
 export const BACKUP_TABLES: readonly string[] = [
   'shops', 'items', 'stock_entries', 'daily_prices', 'customers', 'bills', 'bill_items', 'payments', 'credit_payments', 'loyalty_entries', 'sync_queue',

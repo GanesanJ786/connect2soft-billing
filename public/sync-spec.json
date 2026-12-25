@@ -1,0 +1,12 @@
+{
+  "shops": { "id": "uuid", "name": "text", "phone": "text", "address": "text", "shop_type": "text", "language": "text" },
+  "items": { "id": "uuid", "name_en": "text", "name_hi": "text", "name_ta": "text", "unit": "text", "sort_order": "int", "is_active": "int", "created_at": "time", "updated_at": "time" },
+  "daily_prices": { "id": "uuid", "item_id": "uuid", "price_date": "date", "cost_paise": "int?", "price_paise": "int", "created_at": "time", "updated_at": "time" },
+  "stock_entries": { "id": "uuid", "item_id": "uuid", "entry_date": "date", "kind": "text", "qty_milli": "int", "created_at": "time" },
+  "customers": { "id": "uuid", "created_at": "time" },
+  "bills": { "id": "uuid", "bill_no": "int", "bill_date": "date", "customer_id": "uuid?", "subtotal_paise": "int", "discount_paise": "int", "round_off_paise": "int", "total_paise": "int", "credit_paise": "int", "status": "text", "voided_at": "time?", "created_at": "time", "updated_at": "time" },
+  "bill_items": { "id": "uuid", "bill_id": "uuid", "item_id": "uuid", "line_no": "int", "name_en": "text", "name_hi": "text", "name_ta": "text", "unit": "text", "qty_milli": "int", "price_paise": "int", "line_total_paise": "int", "line_cost_paise": "int?", "created_at": "time" },
+  "payments": { "id": "uuid", "bill_id": "uuid", "mode": "text", "amount_paise": "int", "created_at": "time" },
+  "credit_payments": { "id": "uuid", "customer_id": "uuid", "payment_date": "date", "mode": "text", "amount_paise": "int", "created_at": "time" },
+  "loyalty_entries": { "id": "uuid", "customer_id": "uuid", "bill_id": "uuid?", "kind": "text", "points": "int", "created_at": "time" }
+}

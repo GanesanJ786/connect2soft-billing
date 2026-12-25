@@ -24,6 +24,12 @@ if (!code(v.minSupportedVersionCode) || v.minSupportedVersionCode > v.versionCod
 }
 if (typeof v.forceUpdate !== 'boolean') stop('forceUpdate must be true or false.');
 
+// A test address would send shops' data to the wrong place.
+if (process.env.C2S_CLOUD_URL) stop('C2S_CLOUD_URL is only for tests. Close this terminal and open a new one.');
+const cloudUrl = json(join(root, 'cloud.json')).url;
+if (cloudUrl && !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(cloudUrl)) stop('cloud.json must hold the https address of the Supabase project, or nothing.');
+if (!cloudUrl) console.warn('Note: cloud.json is empty, so the Connect2Soft cloud card is hidden in this version.');
+
 const siteDir = join(root, 'website/app');
 const versionFile = join(siteDir, 'version.json');
 if (existsSync(versionFile) && v.versionCode <= json(versionFile).latestVersionCode) {

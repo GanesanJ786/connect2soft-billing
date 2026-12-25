@@ -8,6 +8,9 @@ def signingFile = file(System.getenv('MUSE_SIGNING_PROPERTIES') ?: "${System.get
 def signing = new Properties()
 if (signingFile.exists()) signingFile.withInputStream { signing.load(it) }
 
+// Where shops' cloud copies go. Empty hides the feature. The variable is for tests on this Mac only.
+def cloudUrl = System.getenv('C2S_CLOUD_URL') ?: new groovy.json.JsonSlurper().parse(rootProject.file('../cloud.json')).url
+
 android {
     namespace = "com.connect2soft.billing"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -17,12 +20,17 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode appVersion.versionCode
         versionName appVersion.versionName
+        buildConfigField 'String', 'CLOUD_URL', "\"${cloudUrl}\""
+        manifestPlaceholders = [cleartext: cloudUrl.startsWith('http://') ? 'true' : 'false']
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
+    }
+    buildFeatures {
+        buildConfig = true
     }
     signingConfigs {
         release {
@@ -55,6 +63,11 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    implementation "androidx.work:work-runtime:2.10.5"
+    // Must be the same library and version as @capacitor-community/sqlite: two different copies
+    // of SQLite working on one file in one app can damage it.
+    implementation 'net.zetetic:sqlcipher-android:4.17.0@aar'
+    implementation 'androidx.sqlite:sqlite:2.4.0'
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

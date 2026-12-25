@@ -3,6 +3,7 @@ import type { Shop } from '../db/repository';
 import { normalizeUpiId } from '../domain/upi';
 import { LANGUAGES, type Lang } from '../i18n';
 import { useApp } from '../ui/app-context';
+import { CloudSettings } from './CloudSettings';
 import { BackupSettings, PinSettings } from './OwnerSettings';
 import { Choice, Field, useBusy } from '../ui/components';
 import { checkForUpdate, currentVersion, updatesSupported, type AvailableUpdate } from '../update/updater';
@@ -50,6 +51,7 @@ export function SettingsScreen({ onUpdate }: { onUpdate: (update: AvailableUpdat
       <Choice<58 | 80> label={t('paperWidth')} value={shop.paper_width_mm} onChange={(paper_width_mm) => choose({ paper_width_mm })}
         options={[{ value: 58, label: '58 mm' }, { value: 80, label: '80 mm' }]} />
       <BackupSettings />
+      <CloudSettings />
       <PinSettings />
       <p className="muted">{t('mockPrinter')}</p>
       {version && (

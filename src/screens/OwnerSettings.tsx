@@ -1,9 +1,11 @@
 import { useRef, useState, type ChangeEvent } from 'react';
+import { cloud } from '../cloud/cloud';
 import { parseBackup, type BackupFile } from '../db/backup';
 import { isValidPin } from '../domain/pin';
 import { useApp } from '../ui/app-context';
 import { lastBackup, shareBackup } from '../ui/backup-file';
 import { Amount, Field, Sheet, useBusy, useLoad } from '../ui/components';
+import { RestoreSheet } from './RestoreSheet';
 
 export function PinSettings() {
   const { repo, shop, t, toast, attempt } = useApp();
@@ -48,9 +50,6 @@ export function PinSettings() {
   );
 }
 
-const counts = (b: BackupFile) =>
-  `${b.tables.bills?.length ?? 0} / ${b.tables.customers?.length ?? 0} / ${b.tables.items?.length ?? 0}`;
-
 export function BackupSettings() {
   const { repo, t, toast, attempt, replaceShop } = useApp();
   const [last, setLast] = useState(lastBackup);
@@ -69,12 +68,14 @@ export function BackupSettings() {
   };
   const restore = () =>
     run(() => attempt(async () => {
+      const wasInCloud = await repo.isInCloud();
       const shop = await repo.restore(found!.file);
+      // Another shop's backup: this phone must not go on as the old shop in the cloud.
+      if (wasInCloud && !(await repo.isInCloud())) await cloud.leave();
       setFound(null);
       replaceShop(shop);
       toast(t('restored'));
     }));
-  const what = `${t('bills')} / ${t('customer')} / ${t('item')}`;
   return (
     <section className="card stack">
       <h2>💾 {t('backup')}</h2>
@@ -83,19 +84,7 @@ export function BackupSettings() {
       <button className="primary big" disabled={busy} onClick={save}>{t('backupNow')}</button>
       <button disabled={busy} onClick={() => input.current?.click()}>{t('restore')}</button>
       <input ref={input} type="file" hidden onChange={choose} />
-      {found && (
-        <Sheet title={t('restore')} onClose={() => !busy && setFound(null)}>
-          <Amount label={found.file.tables.shops![0]!.name as string} value={new Date(found.file.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })} />
-          <p className="muted">{what}</p>
-          <Amount label={t('inBackup')} value={counts(found.file)} strong />
-          <Amount label={t('onPhone')} value={counts(found.now)} strong />
-          <p className="warn">⚠️ {t('restoreWarning')}</p>
-          <div className="row">
-            <button className="grow" disabled={busy} onClick={() => setFound(null)}>{t('goBack')}</button>
-            <button className="danger grow" disabled={busy} onClick={restore}>{t(busy ? 'loading' : 'restore')}</button>
-          </div>
-        </Sheet>
-      )}
+      {found && <RestoreSheet {...found} busy={busy} onBack={() => setFound(null)} onRestore={restore} />}
     </section>
   );
 }
