@@ -1,11 +1,11 @@
 {
-  "versionCode": 2,
-  "versionName": "1.1.0",
+  "versionCode": 3,
+  "versionName": "1.1.1",
   "minSupportedVersionCode": 1,
   "forceUpdate": false,
   "releaseNotes": {
-    "en": "UPI payment QR on bills.\nSell by rupee amount, such as ₹50 worth.\nBackup and restore.\nOwner PIN and bill cancellation.",
-    "hi": "बिल पर UPI भुगतान QR।\nरकम से बिक्री, जैसे ₹50 का।\nबैकअप और वापस लाना।\nमालिक PIN और बिल रद्द करना।",
-    "ta": "பில்லில் UPI கட்டண QR.\nதொகைக்கு விற்பனை, எ.கா. ₹50-க்கு.\nகாப்புப்பிரதி மற்றும் மீட்பு.\nஉரிமையாளர் PIN மற்றும் பில் ரத்து."
+    "en": "Help on every screen: tap the ? button.",
+    "hi": "हर स्क्रीन पर मदद: ? बटन दबाएँ।",
+    "ta": "எல்லா திரையிலும் உதவி: ? பொத்தானைத் தொடவும்."
   }
 }

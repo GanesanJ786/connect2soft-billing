@@ -21,7 +21,8 @@ After any change under `src/`, run `npm run sync` before building from Android S
 - **iPhone:** Xcode and CocoaPods. Open `ios/App/App.xcworkspace` (not `.xcodeproj`), choose your team under
   Signing & Capabilities, then Run.
 
-Pilot checklist for a real phone: [docs/PILOT_TEST.md](docs/PILOT_TEST.md).
+Pilot: [phone checklist](docs/PILOT_TEST.md) and [feedback log](docs/PILOT_FEEDBACK.md). `npm run check:key` checks a signing key
+backup; `npm run check:website` checks the live download.
 
 ## Layout
 

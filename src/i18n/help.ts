@@ -1,0 +1,62 @@
+import { translate, type Lang, type StringKey } from './index';
+
+type Text = [en: string, hi: string, ta: string];
+export interface HelpTopic {
+  icon: string;
+  title: Text;
+  steps: Text[];
+}
+
+/** {key} is replaced by that button's own label, so the help always matches the screen. */
+export const HELP: HelpTopic[] = [
+  {
+    icon: '🥕',
+    title: ['Update prices every morning', 'रोज़ सुबह दाम बदलें', 'தினமும் காலையில் விலையை மாற்றவும்'],
+    steps: [
+      ['Open "{items}".', '"{items}" खोलें।', '"{items}" திறக்கவும்.'],
+      ['Type the cost and the selling price of each vegetable.', 'हर सब्ज़ी की लागत और बिक्री दाम डालें।', 'ஒவ்வொரு காய்கறியின் அடக்க விலையும் விற்பனை விலையும் உள்ளிடவும்.'],
+      ['Tap "{saveToday}", even if no price changed.', 'दाम न बदले हों तब भी "{saveToday}" दबाएँ।', 'விலை மாறாவிட்டாலும் "{saveToday}" தொடவும்.'],
+    ],
+  },
+  {
+    icon: '🧾',
+    title: ['Make a bill', 'बिल बनाएँ', 'பில் போடுவது'],
+    steps: [
+      ['In "{billing}", tap a vegetable and choose the weight. For "₹50 worth", tap "{byAmount}".', '"{billing}" में सब्ज़ी दबाएँ और वज़न चुनें। "₹50 का" देने के लिए "{byAmount}" दबाएँ।', '"{billing}" திரையில் காய்கறியைத் தொட்டு எடையைத் தேர்வுசெய்யவும். "₹50-க்கு" கேட்டால் "{byAmount}" தொடவும்.'],
+      ['Tap "{pay}" and choose how the customer pays. Name and phone are not needed, except for credit.', '"{pay}" दबाएँ और भुगतान का तरीका चुनें। उधार के अलावा नाम या फ़ोन ज़रूरी नहीं।', '"{pay}" தொட்டு பணம் செலுத்தும் முறையைத் தேர்வுசெய்யவும். கடனைத் தவிர பெயர், எண் தேவையில்லை.'],
+      ['For UPI, check that the money has arrived. Then tap "{saveBill}".', 'UPI में पहले देखें कि पैसा आ गया। फिर "{saveBill}" दबाएँ।', 'UPI என்றால் பணம் வந்ததா பார்க்கவும். பிறகு "{saveBill}" தொடவும்.'],
+      ['Wrong bill? Open "{dayEnd}", tap the bill and tap "{cancelBill}". Only on the same day.', 'गलत बिल? "{dayEnd}" खोलें, बिल दबाएँ और "{cancelBill}" दबाएँ। सिर्फ़ उसी दिन।', 'தவறான பில்லா? "{dayEnd}" திறந்து பில்லைத் தொட்டு "{cancelBill}" தொடவும். அதே நாளில் மட்டும்.'],
+    ],
+  },
+  {
+    icon: '👥',
+    title: ['Give and collect credit', 'उधार देना और वसूलना', 'கடன் கொடுத்தல், வசூலித்தல்'],
+    steps: [
+      ['To give credit: tap "{pay}", choose "{credit}", choose the customer and tap "{saveBill}".', 'उधार देने के लिए: "{pay}" दबाएँ, "{credit}" चुनें, ग्राहक चुनें और "{saveBill}" दबाएँ।', 'கடன் கொடுக்க: "{pay}" தொட்டு, "{credit}" தேர்வுசெய்து, வாடிக்கையாளரைத் தேர்ந்து "{saveBill}" தொடவும்.'],
+      ['To collect: open "{customers}", tap the customer, type the amount and tap "{collect}".', 'वसूलने के लिए: "{customers}" खोलें, ग्राहक दबाएँ, रकम डालें और "{collect}" दबाएँ।', 'வசூலிக்க: "{customers}" திறந்து, வாடிக்கையாளரைத் தொட்டு, தொகையை உள்ளிட்டு "{collect}" தொடவும்.'],
+    ],
+  },
+  {
+    icon: '💾',
+    title: ['Back up every evening', 'रोज़ शाम बैकअप लें', 'தினமும் மாலையில் காப்புப்பிரதி எடுக்கவும்'],
+    steps: [
+      ['Open "{settings}" and tap "{backupNow}".', '"{settings}" खोलें और "{backupNow}" दबाएँ।', '"{settings}" திறந்து "{backupNow}" தொடவும்.'],
+      ['Choose your own Google Drive or email, and check that the file is there.', 'अपना Google Drive या ईमेल चुनें और देखें कि फ़ाइल पहुँच गई।', 'உங்கள் Google Drive அல்லது மின்னஞ்சலைத் தேர்வுசெய்து, கோப்பு வந்ததா பார்க்கவும்.'],
+      ['New phone? Install the app, open "{settings}", tap "{restore}" and choose the newest file.', 'नया फ़ोन? ऐप इंस्टॉल करें, "{settings}" खोलें, "{restore}" दबाएँ और सबसे नई फ़ाइल चुनें।', 'புதிய ஃபோனா? ஆப்பை நிறுவி, "{settings}" திறந்து, "{restore}" தொட்டு புதிய கோப்பைத் தேர்வுசெய்யவும்.'],
+    ],
+  },
+  {
+    icon: '⬇️',
+    title: ['Update the app', 'ऐप अपडेट करें', 'ஆப்பை அப்டேட் செய்வது'],
+    steps: [
+      ['When "{updateTitle}" appears, tap "{update}" and follow the phone\'s messages.', '"{updateTitle}" दिखे तो "{update}" दबाएँ और फ़ोन के निर्देश मानें।', '"{updateTitle}" என்று வந்தால் "{update}" தொட்டு ஃபோன் சொல்வதைப் பின்பற்றவும்.'],
+      ['To check yourself: "{settings}", then "{checkUpdate}".', 'खुद देखने के लिए: "{settings}", फिर "{checkUpdate}"।', 'நீங்களே பார்க்க: "{settings}", பிறகு "{checkUpdate}".'],
+      ['Never uninstall the app. That deletes all bills and credit.', 'ऐप कभी न हटाएँ। इससे सारे बिल और उधार मिट जाएँगे।', 'ஆப்பை ஒருபோதும் நீக்க வேண்டாம். எல்லா பில்களும் கடன் கணக்கும் அழிந்துவிடும்.'],
+    ],
+  },
+];
+
+const INDEX = { en: 0, hi: 1, ta: 2 } as const;
+
+export const helpText = (text: Text, lang: Lang): string =>
+  text[INDEX[lang]].replace(/\{(\w+)\}/g, (_, key: string) => translate(lang, key as StringKey));

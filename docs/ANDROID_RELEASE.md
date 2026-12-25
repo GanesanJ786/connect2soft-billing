@@ -20,6 +20,17 @@ Pilot shops install the APK from https://connect2soft.com/app/ and later version
 To stop offering a bad release, put the previous `version.json` back. Shops that already updated need a new, higher version:
 Android does not install older versions over newer ones.
 
+### Publishing to connect2soft.com
+
+The site is a Cloudflare Pages project deployed from the `connect2soft_web_site` folder. The app's files live in its `public/app/`
+folder, so every later website deploy keeps them online. **Never delete that folder: installed apps check it for updates.**
+
+1. Copy `index.html`, `logo.svg`, `version.json` and the new APK from `website/app/` into the same places under `public/app/`.
+2. In the website folder run `npm run build`, then `npx wrangler pages deploy ./dist --project-name connect2soft --branch main`.
+   The APK and `version.json` go live together, so the upload order above does not matter here.
+3. Wait two minutes, then run `npm run check:website` in this project. It checks HTTPS, the APK download and file type, the live
+   `latestVersionCode`, that `version.json` is not cached, and that the live APK is identical to yours. It must say **All good**.
+
 Website requirements: HTTPS, and `.apk` served as `application/vnd.android.package-archive`. Do not cache `version.json`.
 
 ## Signing key
@@ -34,15 +45,16 @@ their data. If it leaks, someone else could make fake updates.
 
 ### Backup: do this before giving the APK to any shop
 
-Keep both files in at least two places besides this Mac:
+1. In Finder press Cmd+Shift+H to open your home folder and find `muse-billing-signing`. It must hold **both** files:
+   `muse-billing-release.p12` and `keystore.properties`.
+2. First copy: an encrypted USB drive (Disk Utility > Erase > format "APFS (Encrypted)"; erasing deletes what is on the drive).
+   Copy the whole folder to it and keep the drive away from this Mac.
+3. Second copy: a password manager that accepts files, such as Bitwarden or 1Password. Attach both files to one entry.
+4. Check each copy. For the USB drive: `npm run check:key -- "/Volumes/<drive name>/muse-billing-signing"`. For the password
+   manager: download both files to a temporary folder, check that folder, then delete it. Each must say **OK**.
 
-1. An encrypted USB drive, stored away from the office computer.
-2. A password manager that accepts file attachments (such as Bitwarden or 1Password), ideally shared with one trusted partner.
-
-Never send them by WhatsApp or email, and never put them in GitHub, on the website or in an ordinary shared Drive folder.
-Test the backup once: copy it to a temporary folder and run
-
-    keytool -list -keystore muse-billing-release.p12
+Never send the files by WhatsApp or email, and never put them in GitHub, on the website or in an ordinary shared Drive folder.
+`npm run check:key` checks the original on this Mac. It never prints the password.
 
 On a new computer, restore the folder to the same location. Never generate a replacement key.
 

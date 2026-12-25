@@ -1,63 +1,98 @@
 # Pilot test on a real Android phone
 
-Use test data only. Take a screenshot at each 📷. Printing is a preview on screen; no real printer is supported yet.
+Do this once on your own phone with made-up data, before any shop uses the app. It takes about 45 minutes.
+Printing is a preview on screen only; no real printer is supported yet.
 
-## Before any shop installs the app
+**You need:** an Android phone with internet and Google Drive, a second phone with a UPI app, your shop's UPI ID, pen and paper.
 
-- [ ] `~/muse-billing-signing/` (key **and** password file) is backed up in two safe places. See [ANDROID_RELEASE.md](ANDROID_RELEASE.md).
-      Losing it means installed shops can never be updated.
-- [ ] All tests below pass on a real phone.
+**If a step fails:** stop, take a screenshot, note the step number (for example 4.3) and report it. After a fix, repeat that whole
+section, then section 1, because every fix arrives as an update.
 
-## 1. Update from 1.0.0 to 1.1.0
+## Results
 
-1. Uninstall any older copy, then install `website/app/downloads/connect2soft-billing-1.0.0.apk`: with USB debugging on, run
-   `~/Library/Android/sdk/platform-tools/adb install website/app/downloads/connect2soft-billing-1.0.0.apk`
-2. Make data in 1.0.0: one cash bill, one credit bill for a new customer, collect part of the credit, change one price.
-   Note the customer's due, the last bill number and the day's sales. 📷 Credit, Day-end
-3. Upload to the website `/app/` folder: `downloads/connect2soft-billing-1.1.0.apk`, `index.html`, `logo.svg`, then `version.json` last.
-4. On the phone's browser open `https://connect2soft.com/app/version.json`. It must show `"latestVersionCode": 2`.
-5. Close the app completely and open it with internet on. "New update available" appears. 📷
-6. Tap **Later**: billing works. Close and open again, then tap **Update**.
-7. If asked, turn on **Allow from this source**, go back and tap **Try again**. If Play Protect asks, tap **Scan app**. 📷
-8. Tap **Update** in Android's installer, then open the app.
-9. Settings shows version **1.1.0 (2)**. Due, bill count, sales and the changed price match step 2, and the next bill continues the numbers. 📷
+| Section | Pass / Fail | Date | App version | Notes |
+|---|---|---|---|---|
+| Phone model and Android version | | | | |
+| 1 Update keeps data | | | | |
+| 2 ₹ amount | | | | |
+| 3 Walk-in | | | | |
+| 4 UPI ₹1 | | | | |
+| 5 Backup and restore | | | | |
+| 6 PIN and cancel | | | | |
 
-Without the website, steps 3 to 8 can be replaced by
-`~/Library/Android/sdk/platform-tools/adb install -r website/app/downloads/connect2soft-billing-1.1.0.apk`.
-That proves the data survives, but not the popup.
+The app is ready for a shop only when every row says Pass **and** the signing key backup is checked (last section).
+
+## 1. Update from 1.0.0 keeps old data
+
+1. If Connect2Soft is already on the phone, uninstall it. This deletes its data.
+2. In Chrome open `https://connect2soft.com/app/downloads/connect2soft-billing-1.0.0.apk` and install it. If asked, allow installs
+   from Chrome. If Play Protect asks, tap **Scan app**.
+3. Open the app. "New update available" appears. Tap **Later**.
+4. Make old data:
+   - Bill 1: Tomato 2 kg, Cash. Total ₹60.
+   - Bill 2: Onion 1 kg, **Credit**, new customer "Test Ravi", any 10-digit number starting with 9. Total ₹36.
+   - **Credit** screen: open Test Ravi, collect ₹16 cash. Due becomes **₹20**.
+   - **Prices** screen: change Potato's selling price to 40 and tap **Save today's prices**.
+5. Open **Day-end**: Sales **₹96**, Bills **2**, cash in the box **₹76**. 📷
+6. Close the app fully (swipe it away) and open it. Tap **Update**. If asked, turn on **Allow from this source**, go back and tap
+   **Try again**. 📷 Confirm in Android's installer.
+7. Open the app and check, with 📷 of each:
+   - [ ] Day-end: Sales ₹96, Bills 2, cash in the box ₹76
+   - [ ] Credit: Test Ravi, due ₹20
+   - [ ] Prices: Potato is 40
+   - [ ] Settings, at the bottom: a version higher than 1.0.0
+8. - [ ] Make one more cash bill. It is **Bill no 3**.
 
 ## 2. ₹-amount billing
 
-1. Billing > Tomato (₹30/kg) > **₹ Amount** > **₹50**. It shows **Weigh: 1.667 kg**. 📷
-2. Tap **Add ₹50**. The line and the total are exactly ₹50.
-3. Try ₹20 and a typed amount such as 35. For another price: kilograms = amount ÷ price.
-4. Items sold by piece or bunch have no ₹ Amount choice.
+1. - [ ] Tomato (₹30/kg) > **₹ Amount** > **₹50** shows **Weigh: 1.667 kg**. 📷
+2. - [ ] Tap **Add ₹50**, then **Pay**. The total is exactly **₹50**. Save as cash.
+3. - [ ] Potato (₹40/kg) > ₹ Amount > type 35: **0.875 kg**, total ₹35.
+4. - [ ] Lemon (sold by piece) has no ₹ Amount choice.
 
 ## 3. Walk-in customer
 
-1. Add any item > Pay > Cash > Save bill, without choosing a customer. It saves. Repeat with UPI and with Split.
-2. Only **Credit** asks for a customer.
+1. - [ ] Any item > Pay > **Cash** > Save bill, without choosing a customer. It saves.
+2. - [ ] The same with **UPI**, and with **Split** (part cash, the rest UPI).
+3. - [ ] With **Credit** and no customer, **Save bill** stays grey.
 
-## 4. UPI QR
+## 4. UPI QR with ₹1
 
-1. Settings > UPI ID > type the shop's real UPI ID > Save.
-2. Make a ₹1 bill: any vegetable by kg > ₹ Amount > 1. Pay > **UPI**. A QR appears. 📷
-3. Scan it with GPay, PhonePe or Paytm on **another** phone. Check the shop name and ₹1, pay, and check that the money arrives.
-4. Save the bill. The bill preview shows the same QR. 📷 A cash bill has no QR.
+1. Settings > UPI ID > type your real UPI ID > **Save**.
+2. Tomato > ₹ Amount > type 1 > Add > Pay > **UPI**. A QR appears. 📷
+3. - [ ] Scan it with the **second** phone. The UPI app shows your name and **₹1**. 📷
+4. - [ ] Pay. The money arrives in your account.
+5. - [ ] Save the bill. The bill shows a QR for ₹1. A cash bill shows no QR. 📷
+
+Banks can refuse a QR payment to a personal UPI ID. If that happens, note the exact message and try a second UPI app.
 
 ## 5. Backup and restore
 
-1. Settings > **Save a backup** > choose your own Google Drive or email. 📷 Check that the file is really there.
-2. Note the dues and the last bill number, then make one extra bill.
-3. Settings > **Restore from a backup** > pick the file. Compare the two rows of counts > **Restore**. 📷
-4. The dues and last bill number match step 2, and the extra bill is gone, as the warning said.
-5. New-phone test: install the app on a second phone, or uninstall and reinstall, restore the same file and compare again.
-6. Pick a photo instead of a backup: the app refuses it and nothing changes.
+1. Settings > **Save a backup** > Google Drive. - [ ] The file is in Drive. 📷
+2. Write down the last bill number and Test Ravi's due. Then make one extra cash bill.
+3. Settings > **Restore from a backup** > choose a **photo**.
+   - [ ] It says "This is not a good Connect2Soft backup file". The extra bill is still there. 📷
+4. Settings > **Restore from a backup** > choose the file from Drive. Check the counts > **Restore**. 📷
+   - [ ] The last bill number and due match step 2. The extra bill is gone, as the warning said.
+5. New-phone test: uninstall the app, install it again from `https://connect2soft.com/app/` and restore the same file.
+   - [ ] Bills, due and prices are all back.
 
-## 6. Owner PIN and cancelling a bill
+## 6. Owner PIN, recovery code and cancelling a bill
 
 1. Settings > **Set PIN**. Write the recovery code on paper.
-2. Settings and Analytics now ask for the PIN. Billing, Prices, Credit and Day-end do not. 📷
-3. Five wrong PINs lock it for one minute.
-4. Day-end > tap today's bill > **Cancel this bill** > PIN > confirm. Sales and cash go down, and the bill stays listed as CANCELLED. 📷
-5. **Forgot the PIN?** with the recovery code opens the screen and removes the old PIN. Set a new one.
+2. - [ ] Settings and Analytics ask for the PIN. Billing, Prices, Credit and Day-end do not.
+3. - [ ] A wrong PIN is refused. After 5 wrong tries it says to wait 1 minute. After a minute the right PIN works.
+4. Make a cash bill of ₹30, then Day-end > tap it > **Cancel this bill** > PIN > confirm.
+   - [ ] Sales and cash go down by ₹30, and the bill stays in the list as CANCELLED. 📷
+5. Analytics > **Forgot the PIN?** > type the recovery code.
+   - [ ] It opens, and the old PIN no longer exists. Set a new PIN and write down the **new** code.
+
+## Before the first shop
+
+- [ ] The signing key is in two safe places, and `npm run check:key -- <backup folder>` says OK for each copy.
+      Steps: [ANDROID_RELEASE.md](ANDROID_RELEASE.md).
+- [ ] `npm run check:website` says "All good".
+- [ ] Uninstall and reinstall the app, or use the shop's own phone, so that no test bills remain.
+- [ ] With the owner: real prices, shop name, UPI ID, PIN, recovery code on paper, and a first backup to the owner's own Drive.
+- [ ] The owner keeps the paper book for the first two weeks.
+- [ ] Start the log: [PILOT_FEEDBACK.md](PILOT_FEEDBACK.md).

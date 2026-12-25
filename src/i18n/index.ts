@@ -101,6 +101,8 @@ export const STRINGS = {
   mockPrinted: ['Sent to test printer', 'टेस्ट प्रिंटर को भेजा', 'சோதனை அச்சுப்பொறிக்கு அனுப்பப்பட்டது'],
   thankYou: ['Thank you, visit again', 'धन्यवाद, फिर आइए', 'நன்றி, மீண்டும் வருக'],
 
+  help: ['Help', 'मदद', 'உதவி'],
+  whatsappHelp: ['Ask on WhatsApp', 'WhatsApp पर पूछें', 'WhatsApp-இல் கேளுங்கள்'],
   byWeight: ['Weight', 'वज़न', 'எடை'],
   byAmount: ['₹ Amount', '₹ रकम', '₹ தொகை'],
   weigh: ['Weigh', 'तौलें', 'எடை போடவும்'],

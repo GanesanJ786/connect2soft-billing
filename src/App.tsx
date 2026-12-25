@@ -10,6 +10,7 @@ import { ItemsScreen } from './screens/Items';
 import { SettingsScreen } from './screens/Settings';
 import { AppContext, type AppContextValue } from './ui/app-context';
 import { OwnerGate } from './ui/OwnerGate';
+import { HelpSheet } from './ui/HelpSheet';
 import { listenForBack } from './ui/back';
 import { checkForUpdate, updatesSupported, type AvailableUpdate } from './update/updater';
 import { UpdatePrompt } from './update/UpdatePrompt';
@@ -57,6 +58,7 @@ function Shell({ repo, initialShop }: { repo: Repository; initialShop: Shop }) {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [savedBill, setSavedBill] = useState<Bill | null>(null);
   const [update, setUpdate] = useState<AvailableUpdate | null>(null);
+  const [helping, setHelping] = useState(false);
   const [message, setMessage] = useState<{ text: string; kind: 'ok' | 'error' } | null>(null);
   const timer = useRef<number>(undefined);
   const lang = shop.language;
@@ -115,6 +117,7 @@ function Shell({ repo, initialShop }: { repo: Repository; initialShop: Shop }) {
       <header className="topbar">
         <h1>{context.t(tab)}</h1>
         <span>{shop.name}</span>
+        <button aria-label={context.t('help')} onClick={() => setHelping(true)}>?</button>
       </header>
       <main key={tab + shop.id}>
         {tab === 'billing' && <BillingScreen cart={cart} setCart={setCart} savedBill={savedBill} setSavedBill={setSavedBill} />}
@@ -132,6 +135,7 @@ function Shell({ repo, initialShop }: { repo: Repository; initialShop: Shop }) {
           </button>
         ))}
       </nav>
+      {helping && <HelpSheet onClose={() => setHelping(false)} />}
       {/* Never interrupts a customer's bill, even when the update is required. */}
       {update && !midBill && <UpdatePrompt update={update} onLater={closeUpdate} />}
       {message && <div className={`toast ${message.kind}`} role="status">{message.text}</div>}

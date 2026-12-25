@@ -8,3 +8,6 @@ dist
 *.p12
 keystore.properties
 *.apk
+pilot-feedback*.csv
+!docs/pilot-feedback-template.csv
+connect2soft-backup-*.json
