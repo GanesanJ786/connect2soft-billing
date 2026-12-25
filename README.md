@@ -21,6 +21,8 @@ After any change under `src/`, run `npm run sync` before building from Android S
 - **iPhone:** Xcode and CocoaPods. Open `ios/App/App.xcworkspace` (not `.xcodeproj`), choose your team under
   Signing & Capabilities, then Run.
 
+Pilot checklist for a real phone: [docs/PILOT_TEST.md](docs/PILOT_TEST.md).
+
 ## Layout
 
 - `src/domain`: money, customer identity and date rules. No I/O.
@@ -36,4 +38,6 @@ After any change under `src/`, run `npm run sync` before building from Android S
 - A customer's due is always calculated from bills and credit payments, never stored.
 - Bills keep a copy of item name, price and cost, so later edits do not change old bills.
 - A customer QR contains only the random 12-character `customer_code`: no name, phone or balance.
+- Backups contain every shop table but never the owner PIN. A new table must be added to `BACKUP_TABLES`.
+- Bills are cancelled (`status = 'void'`), never deleted.
 - `sync_queue` is structure only. Nothing writes to it yet; the first sync must also upload rows created before it.

@@ -1,8 +1,11 @@
 import { VEGETABLES } from '../data/vegetables';
-import { newCustomerCode, normalizePhone } from '../domain/customer';
+import { newCustomerCode, normalizeCustomerCode, normalizePhone } from '../domain/customer';
 import { businessDate } from '../domain/date';
-import { assertAmount, billTotals, creditDue, lineTotal } from '../domain/money';
+import { assertAmount, billTotals, creditDue, lineTotal, qtyForAmount } from '../domain/money';
+import { hashSecret, isValidPin, LOCK_SECONDS, MAX_TRIES, newSalt } from '../domain/pin';
+import { normalizeUpiId } from '../domain/upi';
 import { AppError, type Lang } from '../i18n';
+import { createBackup, restoreBackup, type BackupFile } from './backup';
 import type { Database, SqlValue, Tx } from './database';
 
 export type Unit = 'kg' | 'piece' | 'bunch';
@@ -17,6 +20,8 @@ export interface Shop {
   language: Lang;
   round_to_rupee: 0 | 1;
   paper_width_mm: 58 | 80;
+  /** Empty when the shop has not set one. */
+  upi_id: string;
 }
 export interface PricedItem {
   id: string;
@@ -49,6 +54,8 @@ export interface BillLine {
 export interface Bill {
   id: string;
   bill_no: number;
+  bill_date: string;
+  status: 'completed' | 'void';
   created_at: string;
   customer_name: string | null;
   subtotal_paise: number;
@@ -62,7 +69,21 @@ export interface Bill {
 export interface CartLine {
   item: PricedItem;
   qtyMilli: number;
+  /** Set when the customer asked for "₹50 worth": the line costs exactly this. */
+  amountPaise?: number;
 }
+
+export const cartLineTotal = (l: CartLine): number => l.amountPaise ?? lineTotal(l.item.price_paise!, l.qtyMilli);
+
+export interface BillSummary {
+  id: string;
+  bill_no: number;
+  created_at: string;
+  customer_name: string | null;
+  total_paise: number;
+  status: 'completed' | 'void';
+}
+export type PinResult = 'ok' | 'recovered' | 'wrong' | 'locked';
 export interface NewBill {
   lines: CartLine[];
   customerId: string | null;
@@ -155,12 +176,13 @@ export class Repository {
 
   async updateShop(shop: Shop): Promise<void> {
     if (!shop.name.trim()) throw new AppError('errName');
+    if (shop.upi_id.trim() && !normalizeUpiId(shop.upi_id)) throw new AppError('errUpiId');
     await this.db.transaction((tx) =>
       tx.run(
-        `UPDATE shops SET name = ?, phone = ?, address = ?, language = ?, round_to_rupee = ?, paper_width_mm = ?, updated_at = ?
+        `UPDATE shops SET name = ?, phone = ?, address = ?, language = ?, round_to_rupee = ?, paper_width_mm = ?, upi_id = ?, updated_at = ?
          WHERE id = ?`,
         [shop.name.trim(), shop.phone.trim(), shop.address.trim(), shop.language, shop.round_to_rupee,
-          shop.paper_width_mm, this.now().toISOString(), shop.id],
+          shop.paper_width_mm, shop.upi_id.trim(), this.now().toISOString(), shop.id],
       ),
     );
   }
@@ -253,12 +275,16 @@ export class Repository {
   /** Bill, lines and payments are written together or not at all. */
   async saveBill(shop: Shop, input: NewBill): Promise<Bill> {
     if (!input.lines.length) throw new Error('Empty bill');
-    const lines = input.lines.map(({ item, qtyMilli }) => {
+    const lines = input.lines.map((line) => {
+      const { item, qtyMilli, amountPaise } = line;
       if (!item.price_paise) throw new Error('Item has no price');
+      if (amountPaise !== undefined && qtyForAmount(item.price_paise, amountPaise) !== qtyMilli) {
+        throw new Error('Quantity does not match the amount');
+      }
       return {
         item_id: item.id, name_en: item.name_en, name_hi: item.name_hi, name_ta: item.name_ta, unit: item.unit,
         qty_milli: qtyMilli, price_paise: item.price_paise,
-        line_total_paise: lineTotal(item.price_paise, qtyMilli),
+        line_total_paise: cartLineTotal(line),
         line_cost_paise: item.cost_paise === null ? null : lineTotal(item.cost_paise, qtyMilli),
       };
     });
@@ -292,7 +318,7 @@ export class Repository {
 
   async bill(billId: string): Promise<Bill> {
     const [bill] = await this.db.query<Omit<Bill, 'lines' | 'payments'>>(
-      `SELECT b.id, b.bill_no, b.created_at, c.name AS customer_name, b.subtotal_paise, b.discount_paise,
+      `SELECT b.id, b.bill_no, b.bill_date, b.status, b.created_at, c.name AS customer_name, b.subtotal_paise, b.discount_paise,
               b.round_off_paise, b.total_paise, b.credit_paise
        FROM bills b LEFT JOIN customers c ON c.id = b.customer_id WHERE b.id = ?`,
       [billId],
@@ -308,6 +334,100 @@ export class Repository {
       [billId],
     );
     return { ...bill, lines, payments };
+  }
+
+  billsOn(shopId: string, date: string): Promise<BillSummary[]> {
+    return this.db.query<BillSummary>(
+      `SELECT b.id, b.bill_no, b.created_at, c.name AS customer_name, b.total_paise, b.status
+       FROM bills b LEFT JOIN customers c ON c.id = b.customer_id
+       WHERE b.shop_id = ? AND b.bill_date = ? ORDER BY b.bill_no DESC`,
+      [shopId, date],
+    );
+  }
+
+  /**
+   * Cancels one of today's bills. The bill is kept and marked, never deleted, and
+   * leaves sales, cash and credit totals. Earlier days are closed: changing them
+   * would alter a cash count the owner has already checked.
+   */
+  async voidBill(shopId: string, billId: string): Promise<void> {
+    const at = this.now().toISOString();
+    await this.db.transaction(async (tx) => {
+      const [bill] = await tx.query<{ status: string; bill_date: string; customer_id: string | null; credit_paise: number }>(
+        'SELECT status, bill_date, customer_id, credit_paise FROM bills WHERE id = ? AND shop_id = ?',
+        [billId, shopId],
+      );
+      if (!bill || bill.status !== 'completed') throw new Error('Bill cannot be cancelled');
+      if (bill.bill_date !== businessDate(this.now())) throw new AppError('errVoidOld');
+      if (bill.credit_paise > 0) {
+        const [c] = await tx.query<{ due: number }>(`SELECT ${DUE_SQL} AS due FROM customers c WHERE c.id = ?`, [bill.customer_id]);
+        if (c!.due < bill.credit_paise) throw new AppError('errVoidPaid');
+      }
+      await tx.run("UPDATE bills SET status = 'void', voided_at = ?, updated_at = ? WHERE id = ?", [at, at, billId]);
+    });
+  }
+
+  async hasPin(shopId: string): Promise<boolean> {
+    return (await this.db.query('SELECT shop_id FROM owner_pins WHERE shop_id = ?', [shopId])).length > 0;
+  }
+
+  /** Returns the recovery code, which is shown once and stored only as a hash. */
+  async setPin(shopId: string, pin: string): Promise<string> {
+    if (!isValidPin(pin)) throw new AppError('errPinFormat');
+    const recovery = newCustomerCode();
+    const salt = newSalt();
+    await this.db.transaction((tx) =>
+      tx.run(
+        `INSERT INTO owner_pins (shop_id, salt, pin_hash, recovery_hash, updated_at) VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT (shop_id) DO UPDATE SET salt = excluded.salt, pin_hash = excluded.pin_hash,
+           recovery_hash = excluded.recovery_hash, failed_attempts = 0, locked_until = NULL, updated_at = excluded.updated_at`,
+        [shopId, salt, hashSecret(pin, salt), hashSecret(recovery, salt), this.now().toISOString()],
+      ),
+    );
+    return recovery;
+  }
+
+  /**
+   * Accepts the PIN, or the recovery code, which also removes the forgotten PIN.
+   * Wrong tries are counted in the database, so restarting the app does not reset them.
+   */
+  async checkPin(shopId: string, secret: string): Promise<PinResult> {
+    const now = this.now();
+    return this.db.transaction(async (tx) => {
+      const [row] = await tx.query<{ salt: string; pin_hash: string; recovery_hash: string; failed_attempts: number; locked_until: string | null }>(
+        'SELECT salt, pin_hash, recovery_hash, failed_attempts, locked_until FROM owner_pins WHERE shop_id = ?',
+        [shopId],
+      );
+      if (!row) return 'ok';
+      if (row.locked_until && row.locked_until > now.toISOString()) return 'locked';
+      if (hashSecret(secret.trim(), row.salt) === row.pin_hash) {
+        await tx.run('UPDATE owner_pins SET failed_attempts = 0, locked_until = NULL WHERE shop_id = ?', [shopId]);
+        return 'ok';
+      }
+      const code = normalizeCustomerCode(secret);
+      if (code && hashSecret(code, row.salt) === row.recovery_hash) {
+        await tx.run('DELETE FROM owner_pins WHERE shop_id = ?', [shopId]);
+        return 'recovered';
+      }
+      const tries = row.failed_attempts + 1;
+      const lock = tries >= MAX_TRIES;
+      await tx.run('UPDATE owner_pins SET failed_attempts = ?, locked_until = ? WHERE shop_id = ?', [
+        lock ? 0 : tries,
+        lock ? new Date(now.getTime() + LOCK_SECONDS * 1000).toISOString() : null,
+        shopId,
+      ]);
+      return lock ? 'locked' : 'wrong';
+    });
+  }
+
+  backup(): Promise<BackupFile> {
+    return createBackup(this.db, this.now());
+  }
+
+  /** Replaces everything and returns the restored shop. */
+  async restore(file: BackupFile): Promise<Shop> {
+    await restoreBackup(this.db, file);
+    return (await this.db.query<Shop>('SELECT * FROM shops ORDER BY created_at LIMIT 1'))[0]!;
   }
 
   async dayEnd(shopId: string, date: string): Promise<DayEnd> {

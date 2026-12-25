@@ -128,4 +128,27 @@ export const MIGRATIONS: string[][] = [
     )`,
     `CREATE INDEX idx_sync_queue_status ON sync_queue(shop_id, status, created_at)`,
   ],
+  // 2: UPI QR, bill cancellation, owner PIN (app 1.1.0)
+  [
+    `ALTER TABLE shops ADD COLUMN upi_id TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE bills ADD COLUMN voided_at TEXT`,
+    `CREATE TABLE owner_pins (
+      shop_id TEXT PRIMARY KEY NOT NULL REFERENCES shops(id),
+      salt TEXT NOT NULL,
+      pin_hash TEXT NOT NULL,
+      recovery_hash TEXT NOT NULL,
+      failed_attempts INTEGER NOT NULL DEFAULT 0,
+      locked_until TEXT,
+      updated_at TEXT NOT NULL
+    )`,
+  ],
+];
+
+/**
+ * Every table with shop data, parents before children. A new table must be added
+ * here or it will be missing from backups (a test checks this). owner_pins is
+ * left out on purpose.
+ */
+export const BACKUP_TABLES: readonly string[] = [
+  'shops', 'items', 'daily_prices', 'customers', 'bills', 'bill_items', 'payments', 'credit_payments', 'sync_queue',
 ];

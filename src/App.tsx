@@ -9,6 +9,7 @@ import { DayEndScreen } from './screens/DayEnd';
 import { ItemsScreen } from './screens/Items';
 import { SettingsScreen } from './screens/Settings';
 import { AppContext, type AppContextValue } from './ui/app-context';
+import { OwnerGate } from './ui/OwnerGate';
 import { listenForBack } from './ui/back';
 import { checkForUpdate, updatesSupported, type AvailableUpdate } from './update/updater';
 import { UpdatePrompt } from './update/UpdatePrompt';
@@ -74,6 +75,11 @@ function Shell({ repo, initialShop }: { repo: Repository; initialShop: Shop }) {
         await repo.updateShop(next);
         setShop(next);
       },
+      replaceShop: (next) => {
+        setCart([]);
+        setSavedBill(null);
+        setShop(next);
+      },
       attempt: async (action) => {
         try {
           await action();
@@ -110,13 +116,13 @@ function Shell({ repo, initialShop }: { repo: Repository; initialShop: Shop }) {
         <h1>{context.t(tab)}</h1>
         <span>{shop.name}</span>
       </header>
-      <main key={tab}>
+      <main key={tab + shop.id}>
         {tab === 'billing' && <BillingScreen cart={cart} setCart={setCart} savedBill={savedBill} setSavedBill={setSavedBill} />}
         {tab === 'items' && <ItemsScreen />}
         {tab === 'customers' && <CustomersScreen />}
         {tab === 'dayEnd' && <DayEndScreen />}
-        {tab === 'analytics' && <AnalyticsScreen />}
-        {tab === 'settings' && <SettingsScreen onUpdate={setUpdate} />}
+        {tab === 'analytics' && <OwnerGate><AnalyticsScreen /></OwnerGate>}
+        {tab === 'settings' && <OwnerGate><SettingsScreen onUpdate={setUpdate} /></OwnerGate>}
       </main>
       <nav>
         {TABS.map(({ key, icon }) => (

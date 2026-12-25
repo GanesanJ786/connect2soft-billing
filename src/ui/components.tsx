@@ -2,17 +2,18 @@ import { useCallback, useEffect, useRef, useState, type InputHTMLAttributes, typ
 import { useApp } from './app-context';
 import { pushBackHandler } from './back';
 
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+/** Without `onClose` the sheet can only be left through its own buttons. */
+export function Sheet({ title, onClose, children }: { title: string; onClose?: () => void; children: ReactNode }) {
   const { t } = useApp();
   const close = useRef(onClose);
   close.current = onClose;
-  useEffect(() => pushBackHandler(() => close.current()), []);
+  useEffect(() => pushBackHandler(() => close.current?.()), []);
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <header>
           <h2>{title}</h2>
-          <button className="icon" onClick={onClose} aria-label={t('close')}>✕</button>
+          {onClose && <button className="icon" onClick={onClose} aria-label={t('close')}>✕</button>}
         </header>
         <div className="sheet-body">{children}</div>
       </div>

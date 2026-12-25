@@ -1,14 +1,19 @@
 import { useState } from 'react';
+import type { Bill } from '../db/repository';
 import { businessDate } from '../domain/date';
 import { formatRupees, parseRupees } from '../domain/money';
 import { useApp } from '../ui/app-context';
+import { BillPreview } from './BillPreview';
+import { backupIsDue } from '../ui/backup-file';
 import { Amount, Field, useLoad } from '../ui/components';
 
 export function DayEndScreen() {
-  const { repo, shop, t } = useApp();
+  const { repo, shop, t, toast, attempt } = useApp();
+  const [open, setOpen] = useState<Bill | null>(null);
   const [date, setDate] = useState(businessDate);
   const [countedText, setCounted] = useState('');
-  const [day] = useLoad(() => repo.dayEnd(shop.id, date), [repo, shop.id, date]);
+  const [bills, reloadBills] = useLoad(() => repo.billsOn(shop.id, date), [repo, shop.id, date]);
+  const [day, reloadDay] = useLoad(() => repo.dayEnd(shop.id, date), [repo, shop.id, date]);
   const counted = parseRupees(countedText);
   const gap = day && counted !== null ? counted - day.cashExpected : null;
   return (
@@ -38,7 +43,32 @@ export function DayEndScreen() {
               </p>
             )}
           </section>
+          {backupIsDue() && <p className="warn">💾 {t('backupDue')}</p>}
         </>
+      )}
+      {bills && bills.length > 0 && (
+        <section className="card">
+          <h2>{t('bills')}</h2>
+          <ul className="bills">
+            {bills.map((b) => (
+              <li key={b.id}>
+                <button className={b.status} onClick={() => void attempt(async () => setOpen(await repo.bill(b.id)))}>
+                  <span>#{b.bill_no} · {new Date(b.created_at).toLocaleTimeString('en-IN', { timeStyle: 'short' })}{b.customer_name && ` · ${b.customer_name}`}</span>
+                  <b>{b.status === 'void' && <small>{t('cancelled')} </small>}<span>{formatRupees(b.total_paise)}</span></b>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {open && (
+        <BillPreview bill={open} onClose={() => setOpen(null)}
+          onVoided={() => {
+            setOpen(null);
+            toast(t('cancelled'));
+            void reloadBills();
+            void reloadDay();
+          }} />
       )}
     </div>
   );

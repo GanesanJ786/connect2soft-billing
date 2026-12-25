@@ -1,12 +1,23 @@
 import type { Bill, Shop } from '../db/repository';
 import { formatQty, formatRupees } from '../domain/money';
+import { upiLink } from '../domain/upi';
 import { itemName, translate, type StringKey } from '../i18n';
 
 /** Printer-neutral bill layout: drives the preview today and a real printer later. */
 export type ReceiptLine =
   | { kind: 'text'; text: string; align: 'left' | 'center'; strong?: boolean }
   | { kind: 'pair'; left: string; right: string; strong?: boolean }
-  | { kind: 'rule' };
+  | { kind: 'rule' }
+  | { kind: 'qr'; data: string; caption: string };
+
+/**
+ * What the customer still has to send by UPI for this bill: the UPI part, or
+ * else the credit part. A cash bill gets no QR, so nobody pays twice.
+ */
+export function upiAmount(bill: Bill): number {
+  if (bill.status === 'void') return 0;
+  return bill.payments.find((p) => p.mode === 'upi')?.amount_paise ?? bill.credit_paise;
+}
 
 export function buildReceipt(shop: Shop, bill: Bill): ReceiptLine[] {
   const t = (key: StringKey) => translate(shop.language, key);
@@ -20,6 +31,7 @@ export function buildReceipt(shop: Shop, bill: Bill): ReceiptLine[] {
   text(shop.name, 'center', true);
   text(shop.address, 'center');
   text(shop.phone, 'center');
+  if (bill.status === 'void') text(`*** ${t('cancelled')} ***`, 'center', true);
   rule();
   pair(
     `${t('billNo')}: ${bill.bill_no}`,
@@ -39,6 +51,13 @@ export function buildReceipt(shop: Shop, bill: Bill): ReceiptLine[] {
   for (const p of bill.payments) pair(t(p.mode), formatRupees(p.amount_paise));
   if (bill.credit_paise) pair(t('credit'), formatRupees(bill.credit_paise), true);
   rule();
+  const due = upiAmount(bill);
+  if (shop.upi_id && due > 0) {
+    const data = upiLink({ upiId: shop.upi_id, shopName: shop.name, amountPaise: due, note: `Bill ${bill.bill_no}` });
+    out.push({ kind: 'qr', data, caption: `${t('scanToPay')} ${formatRupees(due)}` });
+    text(shop.upi_id, 'center');
+    rule();
+  }
   text(t('thankYou'), 'center');
   return out;
 }

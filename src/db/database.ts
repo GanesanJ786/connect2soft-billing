@@ -17,6 +17,17 @@ export interface Tx {
   run(sql: string, params?: SqlValue[]): Promise<void>;
 }
 
+export const MIGRATIONS_TABLE =
+  'CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)';
+
+/** Applies every migration after version `from`, recording each one. */
+export async function applyMigrations(tx: Tx, from: number, migrations: string[][]): Promise<void> {
+  for (let version = from + 1; version <= migrations.length; version++) {
+    for (const sql of migrations[version - 1]!) await tx.run(sql);
+    await tx.run('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)', [version, new Date().toISOString()]);
+  }
+}
+
 /**
  * Serialises access to the single connection, so that no other statement can
  * slip into the middle of an open transaction.
@@ -58,20 +69,12 @@ export class Database {
    * version and all its data intact, and the next launch tries again.
    */
   async migrate(migrations: string[][] = MIGRATIONS): Promise<void> {
-    await this.transaction((tx) =>
-      tx.run('CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)'),
-    );
+    await this.transaction((tx) => tx.run(MIGRATIONS_TABLE));
     const [row] = await this.query<{ v: number | null }>('SELECT MAX(version) AS v FROM schema_migrations');
     const from = row?.v ?? 0;
     if (from > migrations.length) throw new Error('This data was saved by a newer version of the app. Please update.');
     for (let version = from + 1; version <= migrations.length; version++) {
-      await this.transaction(async (tx) => {
-        for (const sql of migrations[version - 1]!) await tx.run(sql);
-        await tx.run('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)', [
-          version,
-          new Date().toISOString(),
-        ]);
-      });
+      await this.transaction((tx) => applyMigrations(tx, version - 1, migrations.slice(0, version)));
     }
   }
 

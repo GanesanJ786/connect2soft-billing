@@ -1,12 +1,12 @@
 {
-  "latestVersionCode": 1,
-  "latestVersionName": "1.0.0",
-  "apkUrl": "https://connect2soft.com/app/downloads/connect2soft-billing-1.0.0.apk",
+  "latestVersionCode": 2,
+  "latestVersionName": "1.1.0",
+  "apkUrl": "https://connect2soft.com/app/downloads/connect2soft-billing-1.1.0.apk",
   "forceUpdate": false,
   "releaseNotes": {
-    "en": "First pilot version: billing, prices, credit, day-end and analytics.",
-    "hi": "पहला पायलट संस्करण: बिल, दाम, उधार, दिन अंत और विश्लेषण।",
-    "ta": "முதல் சோதனைப் பதிப்பு: பில், விலை, கடன், நாள் முடிவு மற்றும் அலசல்."
+    "en": "UPI payment QR on bills.\nSell by rupee amount, such as ₹50 worth.\nBackup and restore.\nOwner PIN and bill cancellation.",
+    "hi": "बिल पर UPI भुगतान QR।\nरकम से बिक्री, जैसे ₹50 का।\nबैकअप और वापस लाना।\nमालिक PIN और बिल रद्द करना।",
+    "ta": "பில்லில் UPI கட்டண QR.\nதொகைக்கு விற்பனை, எ.கா. ₹50-க்கு.\nகாப்புப்பிரதி மற்றும் மீட்பு.\nஉரிமையாளர் PIN மற்றும் பில் ரத்து."
   },
   "minSupportedVersionCode": 1
 }

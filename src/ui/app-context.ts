@@ -8,6 +8,8 @@ export interface AppContextValue {
   lang: Lang;
   t: (key: StringKey) => string;
   updateShop: (shop: Shop) => Promise<void>;
+  /** After a restore: shows the restored shop and drops the unfinished bill. */
+  replaceShop: (shop: Shop) => void;
   toast: (text: string, kind?: 'ok' | 'error') => void;
   /** Runs an action, showing any failure to the user. Resolves true on success. */
   attempt: (action: () => Promise<void>) => Promise<boolean>;

@@ -1,9 +1,9 @@
-import QRCode from 'qrcode';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { Customer, PayMode } from '../db/repository';
 import { normalizeCustomerCode, normalizePhone, qrPayload } from '../domain/customer';
 import { formatRupees, parseRupees } from '../domain/money';
 import { useApp } from '../ui/app-context';
+import { QrImage } from '../ui/QrImage';
 import { Amount, Choice, Field, Sheet, useBusy, useLoad } from '../ui/components';
 
 /** Finds by QR code (exact), full phone in any format (exact), or part of a name or number. */
@@ -100,16 +100,11 @@ export function CustomersScreen() {
 
 function CustomerSheet({ customer, onClose, onPaid }: { customer: Customer; onClose: () => void; onPaid: () => void }) {
   const { repo, shop, t, toast, attempt } = useApp();
-  const [qr, setQr] = useState('');
   const [text, setText] = useState('');
   const [mode, setMode] = useState<PayMode>('cash');
   const [busy, run] = useBusy();
   const amount = parseRupees(text);
   const ok = amount !== null && amount > 0 && amount <= customer.due_paise;
-
-  useEffect(() => {
-    void attempt(async () => setQr(await QRCode.toDataURL(qrPayload(customer), { width: 480, margin: 4, errorCorrectionLevel: 'M' })));
-  }, [customer]);
 
   const collect = () =>
     run(async () => {
@@ -131,7 +126,7 @@ function CustomerSheet({ customer, onClose, onPaid }: { customer: Customer; onCl
         </div>
       )}
       <figure className="qr">
-        {qr && <img src={qr} alt={t('customerQr')} />}
+        <QrImage data={qrPayload(customer)} label={t('customerQr')} />
         <figcaption>{customer.customer_code.replace(/(.{4})(?=.)/g, '$1-')}</figcaption>
       </figure>
     </Sheet>

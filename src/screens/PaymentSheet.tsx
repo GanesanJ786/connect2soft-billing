@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import type { Bill, CartLine, Customer } from '../db/repository';
 import { billTotals, creditDue, formatRupees, parseRupees } from '../domain/money';
+import { normalizeUpiId, upiLink } from '../domain/upi';
 import { useApp } from '../ui/app-context';
 import { Amount, Choice, Field, Sheet, useBusy } from '../ui/components';
+import { QrImage } from '../ui/QrImage';
 import { CustomerPicker } from './Customers';
 
 type Method = 'cash' | 'upi' | 'credit' | 'split';
@@ -62,9 +64,19 @@ export function PaymentSheet({ cart, subtotal, onClose, onSaved }: {
       )}
       <Field label={`${t('discount')} ₹`} inputMode="decimal" value={discountText} bad={!discountOk}
         onChange={(e) => setDiscountText(e.target.value)} />
-      <button className="customer-pick" onClick={() => setPicking(true)}>
-        👤 {customer ? `${customer.name} · ${customer.phone}` : t('chooseCustomer')}
-      </button>
+      {paidOk && upi > 0 && (normalizeUpiId(shop.upi_id) ? (
+        <figure className="qr">
+          <QrImage data={upiLink({ upiId: shop.upi_id, shopName: shop.name, amountPaise: upi })} label={t('scanToPay')} />
+          <figcaption>{t('scanToPay')} {formatRupees(upi)}</figcaption>
+          <p className="muted">{t('upiCheck')}</p>
+        </figure>
+      ) : <p className="muted">{t('upiMissing')}</p>)}
+      <div className="row">
+        <button className="customer-pick grow" onClick={() => setPicking(true)}>
+          👤 {customer ? `${customer.name} · ${customer.phone}` : `${t('chooseCustomer')}${method === 'credit' ? '' : ` (${t('optional')})`}`}
+        </button>
+        {customer && <button className="icon" aria-label={t('remove')} onClick={() => setCustomer(null)}>✕</button>}
+      </div>
       {customer && customer.due_paise > 0 && <Amount label={t('due')} value={formatRupees(customer.due_paise)} />}
       {credit > 0 && <Amount label={t('creditGiven')} value={formatRupees(credit)} />}
       {needsCustomer && <p className="warn">{t('errCreditCustomer')}</p>}

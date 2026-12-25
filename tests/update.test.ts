@@ -87,6 +87,6 @@ describe('database upgrade', () => {
     const SQL = await initSqlJs();
     const db = new Database(sqlJsDriver(new SQL.Database()));
     await db.migrate(NEXT);
-    expect(await db.query('SELECT version FROM schema_migrations ORDER BY version')).toEqual([{ version: 1 }, { version: 2 }]);
+    expect(await db.query('SELECT version FROM schema_migrations ORDER BY version')).toEqual(NEXT.map((_, i) => ({ version: i + 1 })));
   });
 });

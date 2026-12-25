@@ -50,7 +50,7 @@ On a new computer, restore the folder to the same location. Never generate a rep
 
 Add a new entry at the end of `MIGRATIONS` in `src/db/schema.ts`. Never edit or reorder an entry that has shipped.
 Each entry runs once, in a transaction, on the first launch after the update; if it fails, the old data stays as it was.
-Never drop a table or column that holds shop data. Repeat the old-to-new test in step 3 for every migration.
+Never drop a table or column that holds shop data. Add new tables to `BACKUP_TABLES` in the same file. Repeat the old-to-new test in step 3 for every migration.
 
 ## How the app checks
 

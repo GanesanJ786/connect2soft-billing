@@ -55,6 +55,18 @@ export function lineTotal(pricePaise: number, qtyMilli: number): number {
   return Math.floor((pricePaise * qtyMilli + MILLI / 2) / MILLI);
 }
 
+/**
+ * "₹50 worth": the quantity to weigh, to the nearest gram. The customer pays
+ * exactly the amount asked for; price × rounded grams could be a few paise off.
+ */
+export function qtyForAmount(pricePaise: number, amountPaise: number): number | null {
+  assertAmount(pricePaise, 'price');
+  assertAmount(amountPaise, 'line');
+  if (pricePaise === 0) return null;
+  const qty = Math.floor((amountPaise * MILLI * 2 + pricePaise) / (pricePaise * 2));
+  return qty > 0 && qty <= MAX_QTY_MILLI ? qty : null;
+}
+
 export interface BillTotals {
   subtotal: number;
   discount: number;
