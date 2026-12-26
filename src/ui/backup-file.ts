@@ -3,6 +3,7 @@ import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import type { BackupFile } from '../db/backup';
 import { businessDate } from '../domain/date';
+import { licence, licenceSupported } from '../licence/licence';
 
 const LAST_BACKUP = 'lastBackup';
 /** Date of the last backup handed over from this phone, or null. */
@@ -30,5 +31,7 @@ export async function shareBackup(backup: BackupFile): Promise<boolean> {
     setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
   }
   localStorage.setItem(LAST_BACKUP, businessDate());
+  // Only the date, so that support can see whether a shop makes backups.
+  if (licenceSupported()) await licence.backedUp();
   return true;
 }

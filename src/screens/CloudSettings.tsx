@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { cloud, cloudError, cloudSupported, type CloudStatus } from '../cloud/cloud';
 import { parseBackup, type BackupFile } from '../db/backup';
 import { formatCustomerCode } from '../domain/customer';
+import { licence } from '../licence/licence';
 import { useApp } from '../ui/app-context';
 import { Amount, Field, Sheet, useBusy, useLoad } from '../ui/components';
 import { RestoreSheet } from './RestoreSheet';
@@ -14,7 +15,9 @@ export function CloudSettings() {
 }
 
 function CloudCard() {
-  const { repo, shop, t, toast, attempt, replaceShop } = useApp();
+  const { repo, shop, lang, t, toast, attempt, replaceShop, licence: { facts, standing } } = useApp();
+  // A licensed phone gets its cloud code by itself, once the owner agrees.
+  const licensed = !!facts?.licence && (standing.mode === 'active' || standing.mode === 'grace');
   const [status, reload] = useLoad(async (): Promise<CloudStatus & { inCloud: boolean }> => {
     const s = await cloud.status();
     const inCloud = await repo.isInCloud();
@@ -44,7 +47,7 @@ function CloudCard() {
   };
   const beginNew = async () => setShown(await begin(shop.id));
   const join = () => act(async () => {
-    const joined = await cloud.join(code);
+    const joined = await cloud.join(licensed ? await licence.cloudCode(lang) : code);
     setJoining(false);
     setCode('');
     if (!joined.oldBackup) await beginNew();
@@ -79,7 +82,7 @@ function CloudCard() {
       {!status.joined && (
         <>
           <p className="muted">{t('cloudAbout')}</p>
-          <button onClick={() => setJoining(true)}>{t('cloudJoin')}</button>
+          <button onClick={() => setJoining(true)}>{t(licensed ? 'cloudTurnOn' : 'cloudJoin')}</button>
         </>
       )}
       {status.joined && !status.inCloud && (status.oldBackup ? (
@@ -104,12 +107,12 @@ function CloudCard() {
       )}
 
       {joining && (
-        <Sheet title={t('cloudJoin')} onClose={() => !busy && setJoining(false)}>
+        <Sheet title={t(licensed ? 'cloudTurnOn' : 'cloudJoin')} onClose={() => !busy && setJoining(false)}>
           <p>{t('cloudWhat')}</p>
           <p className="good">🔒 {t('cloudNot')}</p>
           <p className="muted">{t('cloudWhen')}</p>
-          <Field label={t('cloudCode')} autoCapitalize="characters" value={code} onChange={(e) => setCode(e.target.value)} />
-          <button className="primary big" disabled={busy || !code.trim()} onClick={join}>{t(busy ? 'loading' : 'cloudAgree')}</button>
+          {!licensed && <Field label={t('cloudCode')} autoCapitalize="characters" value={code} onChange={(e) => setCode(e.target.value)} />}
+          <button className="primary big" disabled={busy || (!licensed && !code.trim())} onClick={join}>{t(busy ? 'loading' : 'cloudAgree')}</button>
         </Sheet>
       )}
       {shown && (

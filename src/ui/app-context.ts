@@ -1,10 +1,12 @@
 import { createContext, useContext } from 'react';
 import type { Repository, Shop } from '../db/repository';
 import type { Lang, StringKey } from '../i18n';
+import type { LicenceState } from '../licence/useLicence';
 
 export interface AppContextValue {
   repo: Repository;
   shop: Shop;
+  licence: LicenceState;
   lang: Lang;
   t: (key: StringKey) => string;
   updateShop: (shop: Shop) => Promise<void>;

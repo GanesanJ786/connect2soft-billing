@@ -22,10 +22,22 @@ section, then section 1, because every fix arrives as an update.
 
 The app is ready for a shop only when every row says Pass **and** the signing key backup is checked (last section).
 
+## 0c. Sign-up and licence (new in 1.5.0)
+
+- [ ] A phone that already has the app: back up, then update. Bills and customers are the same. The sign-up screen has **Later**, and the banner says 30 days.
+- [ ] A phone without the app: install. Nothing opens before a mobile number is given. Then the banner says 14 days or 100 bills.
+- [ ] The number is on `connect2soft.com/admin`, **Sign-ups**. Tap it, **Make a licence**.
+- [ ] Scan the QR with **Enter code**, **Scan code**. The banner disappears. Write down whether the camera read it at once: ______
+- [ ] Type the same code on a second phone: refused.
+- [ ] Aeroplane mode: billing goes on as before.
+- [ ] Admin: **Pause**. Start a bill on the phone, leave the app and come back, **Settings**, **Check again**. The started bill can be saved. Then 5 new bills, not more. Day-end, credit, reports and backup open.
+- [ ] Admin: **Resume**. **Check again**. Full use, nothing is missing.
+- [ ] Hindi and Tamil: read the sign-up screen, the banner and the licence card.
+
 ## 0b. Connect2Soft cloud (new in 1.4.0)
 
 - [ ] On `connect2soft.com/admin`, tap **Add a shop**. Name it "TEST ...". A code appears.
-- [ ] On the phone: **Settings**, **Connect2Soft cloud**, **Join with a code**. Read what is shared, type the code, tap **I agree, join**.
+- [ ] On the phone: **Settings**, **Connect2Soft cloud**, **Turn on cloud copy** (a licensed phone needs no second code). Read what is shared, tap **I agree, join**.
 - [ ] Write the 20-letter recovery code on paper.
 - [ ] Make a bill, tap **Send now**. The bill and the same total are on the admin page. The customer's name is not.
 - [ ] Turn the internet off. Make a bill: just as fast as before. Turn it on again.

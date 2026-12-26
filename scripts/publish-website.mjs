@@ -2,7 +2,7 @@
 //   npm run release:android, commit, then: npm run publish:website
 // Saved every time: the code as tag v<version> here, and the APK in the private website repository.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -42,6 +42,8 @@ if (existsSync(published) && !readFileSync(published).equals(readFileSync(join(f
   stop(`${apk} was already published with different contents. Release a higher version.`);
 }
 copyFileSync(join(from, 'downloads', apk), published);
+// Versions before 1.5.0 have no licence, so only the newest APK is offered. Older ones stay in the website's Git history.
+for (const f of readdirSync(join(target, 'downloads'))) if (/^connect2soft-billing-.*\.apk$/.test(f) && f !== apk) rmSync(join(target, 'downloads', f));
 for (const f of ['index.html', 'qr.html', 'qr.js', 'logo.svg', 'version.json']) copyFileSync(join(from, f), join(target, f));
 
 console.log('\n1/3 Saving to GitHub');

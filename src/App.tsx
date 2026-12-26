@@ -2,11 +2,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { openRepository } from './db';
 import type { Bill, CartLine, Customer, Repository, Shop } from './db/repository';
 import { AppError, deviceLanguage, translate, type StringKey } from './i18n';
+import { licence as licencePlugin, licenceSupported } from './licence/licence';
+import type { Facts } from './licence/policy';
+import { useLicence } from './licence/useLicence';
+import { businessDate } from './domain/date';
 import { AnalyticsScreen } from './screens/Analytics';
 import { BillingScreen } from './screens/Billing';
 import { CustomersScreen } from './screens/Customers';
 import { DayEndScreen } from './screens/DayEnd';
 import { ItemsScreen } from './screens/Items';
+import { LicenceBanner, LicenceSheet } from './screens/Licence';
+import { SignUp } from './screens/SignUp';
 import { SettingsScreen } from './screens/Settings';
 import { AppContext, type AppContextValue } from './ui/app-context';
 import { OwnerGate } from './ui/OwnerGate';
@@ -26,15 +32,20 @@ const TABS = [
 type Tab = (typeof TABS)[number]['key'];
 
 // Module-level so that React StrictMode's double effect cannot open or seed twice.
-let opening: Promise<{ repo: Repository; shop: Shop }> | undefined;
+interface Opened { repo: Repository; shop: Shop; facts: Facts | null }
+let opening: Promise<Opened> | undefined;
 const open = () =>
-  (opening ??= openRepository().then(async (repo) => ({
-    repo,
-    shop: await repo.init(deviceLanguage(navigator.language)),
-  })));
+  (opening ??= openRepository().then(async (repo) => {
+    const shop = await repo.init(deviceLanguage(navigator.language));
+    const facts = licenceSupported() ? await licencePlugin.begin(await repo.hasBills()) : null;
+    return { repo, shop, facts };
+  }));
+
+/** The day on which an already working shop put off the sign-up. It is asked again the next day. */
+const ASKED = 'signUpLater';
 
 export function App() {
-  const [ready, setReady] = useState<{ repo: Repository; shop: Shop } | null>(null);
+  const [ready, setReady] = useState<Opened | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   useEffect(() => {
     open().then(setReady, (e: unknown) => {
@@ -48,10 +59,10 @@ export function App() {
     return <div className="splash" role="alert"><p>{translate(lang, 'errStart')}</p><small>{failure}</small></div>;
   }
   if (!ready) return <div className="splash"><img src="/logo.svg" alt="Connect2Soft" width="112" height="112" />{translate(lang, 'loading')}</div>;
-  return <Shell repo={ready.repo} initialShop={ready.shop} />;
+  return <Shell repo={ready.repo} initialShop={ready.shop} initialFacts={ready.facts} />;
 }
 
-function Shell({ repo, initialShop }: { repo: Repository; initialShop: Shop }) {
+function Shell({ repo, initialShop, initialFacts }: { repo: Repository; initialShop: Shop; initialFacts: Facts | null }) {
   const [shop, setShop] = useState(initialShop);
   const [tab, setTab] = useState<Tab>('billing');
   // Lives here so that an unfinished bill survives switching screens.
@@ -60,6 +71,9 @@ function Shell({ repo, initialShop }: { repo: Repository; initialShop: Shop }) {
   const [savedBill, setSavedBill] = useState<Bill | null>(null);
   const [update, setUpdate] = useState<AvailableUpdate | null>(null);
   const [helping, setHelping] = useState(false);
+  const licence = useLicence(initialFacts);
+  const [licensing, setLicensing] = useState(false);
+  const [later, setLater] = useState(() => localStorage.getItem(ASKED) === businessDate());
   const [message, setMessage] = useState<{ text: string; kind: 'ok' | 'error' } | null>(null);
   const timer = useRef<number>(undefined);
   const lang = shop.language;
@@ -73,7 +87,7 @@ function Shell({ repo, initialShop }: { repo: Repository; initialShop: Shop }) {
   const context = useMemo<AppContextValue>(() => {
     const t = (key: StringKey) => translate(lang, key);
     return {
-      repo, shop, lang, t, toast,
+      repo, shop, licence, lang, t, toast,
       updateShop: async (next) => {
         await repo.updateShop(next);
         setShop(next);
@@ -95,7 +109,7 @@ function Shell({ repo, initialShop }: { repo: Repository; initialShop: Shop }) {
         }
       },
     };
-  }, [repo, shop, lang, toast]);
+  }, [repo, shop, licence, lang, toast]);
 
   useEffect(() => void (document.documentElement.lang = lang), [lang]);
 
@@ -114,6 +128,21 @@ function Shell({ repo, initialShop }: { repo: Repository; initialShop: Shop }) {
     return true;
   }), []);
 
+  const { mode, askLater } = licence.standing;
+  const toastView = message && <div className={`toast ${message.kind}`} role="status">{message.text}</div>;
+  if (mode === 'signup' || (askLater && !later && !midBill)) {
+    return (
+      <AppContext.Provider value={context}>
+        <SignUp onDone={setLicensing} onLater={askLater ? () => {
+          localStorage.setItem(ASKED, businessDate());
+          setLater(true);
+        } : undefined} />
+        {update && <UpdatePrompt update={update} onLater={closeUpdate} />}
+        {toastView}
+      </AppContext.Provider>
+    );
+  }
+
   return (
     <AppContext.Provider value={context}>
       <header className="topbar">
@@ -121,6 +150,7 @@ function Shell({ repo, initialShop }: { repo: Repository; initialShop: Shop }) {
         <span>{shop.name}</span>
         <button aria-label={context.t('help')} onClick={() => setHelping(true)}>?</button>
       </header>
+      <LicenceBanner onOpen={() => setLicensing(true)} />
       <main key={tab + shop.id}>
         {tab === 'billing' && <BillingScreen cart={cart} setCart={setCart} customer={customer} setCustomer={setCustomer} savedBill={savedBill} setSavedBill={setSavedBill} />}
         {tab === 'items' && <ItemsScreen />}
@@ -137,10 +167,11 @@ function Shell({ repo, initialShop }: { repo: Repository; initialShop: Shop }) {
           </button>
         ))}
       </nav>
+      {licensing && <LicenceSheet onClose={() => setLicensing(false)} />}
       {helping && <HelpSheet onClose={() => setHelping(false)} />}
       {/* Never interrupts a customer's bill, even when the update is required. */}
       {update && !midBill && <UpdatePrompt update={update} onLater={closeUpdate} />}
-      {message && <div className={`toast ${message.kind}`} role="status">{message.text}</div>}
+      {toastView}
     </AppContext.Provider>
   );
 }

@@ -66,6 +66,16 @@ export const HELP: HelpTopic[] = [
     ],
   },
   {
+    icon: '🔑',
+    title: ['Trial and licence', 'ट्रायल और लाइसेंस', 'சோதனையும் உரிமமும்'],
+    steps: [
+      ['The free trial lasts 14 days or 100 bills. For a licence, tap "{whatsappUs}".', 'मुफ़्त ट्रायल 14 दिन या 100 बिल तक है। लाइसेंस के लिए "{whatsappUs}" दबाएँ।', 'இலவச சோதனை 14 நாள் அல்லது 100 பில் வரை. உரிமம் பெற "{whatsappUs}" தொடவும்.'],
+      ['Open "{settings}", type the code you get and tap "{activate}". Or tap "{scanCode}". This needs internet once.', '"{settings}" खोलें, मिला हुआ कोड डालें और "{activate}" दबाएँ। या "{scanCode}" दबाएँ। इसके लिए एक बार इंटरनेट चाहिए।', '"{settings}" திறந்து, கிடைத்த குறியீட்டை உள்ளிட்டு "{activate}" தொடவும். அல்லது "{scanCode}" தொடவும். இதற்கு ஒருமுறை இணையம் தேவை.'],
+      ['When a licence is over you have 7 more days. After that, 5 new bills a day. Old bills, credit, reports and backup always stay open.', 'लाइसेंस खत्म होने पर 7 दिन और मिलते हैं। उसके बाद रोज़ 5 नए बिल। पुराने बिल, उधार, रिपोर्ट और बैकअप हमेशा खुले रहेंगे।', 'உரிமம் முடிந்த பிறகும் 7 நாள் கிடைக்கும். அதன் பின் தினமும் 5 புதிய பில். பழைய பில்கள், கடன், அறிக்கை, காப்புப்பிரதி எப்போதும் திறந்திருக்கும்.'],
+      ['New phone? Ask us to move your licence. Make a backup on the old phone first.', 'नया फ़ोन? लाइसेंस बदलवाने के लिए हमें बताएँ। पहले पुराने फ़ोन पर बैकअप लें।', 'புதிய ஃபோனா? உரிமத்தை மாற்ற எங்களிடம் கேட்கவும். முதலில் பழைய ஃபோனில் காப்புப்பிரதி எடுக்கவும்.'],
+    ],
+  },
+  {
     icon: '⬇️',
     title: ['Update the app', 'ऐप अपडेट करें', 'ஆப்பை அப்டேட் செய்வது'],
     steps: [

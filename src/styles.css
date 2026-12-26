@@ -139,7 +139,7 @@ progress { width: 100%; height: 14px; accent-color: var(--green); }
 summary { min-height: 36px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
 details ol { margin: 6px 0 0; padding-left: 24px; }
 details li { margin: 8px 0; }
-.support { display: grid; place-items: center; min-height: 56px; border: 2px solid var(--green); border-radius: 12px; color: var(--green); font-weight: 700; text-decoration: none; }
+.support { text-align: center; padding: 8px 12px; display: grid; place-items: center; min-height: 56px; border: 2px solid var(--green); border-radius: 12px; color: var(--green); font-weight: 700; text-decoration: none; }
 
 .find { padding: 0; width: 52px; flex-shrink: 0; font-size: 1.3rem; }
 .chip { display: flex; align-items: center; background: var(--green-soft); border: 1px solid var(--green); border-radius: 12px; }
@@ -158,3 +158,16 @@ details li { margin: 8px 0; }
 @media (max-height: 480px) {
   .cart ul, .billing > .chip { display: none; }
 }
+
+.banner { display: flex; align-items: center; gap: 12px; min-height: 48px; border: 0; border-radius: 0; padding: 6px 14px; background: var(--green-soft); color: var(--green); font-size: 0.88rem; text-align: left; }
+.banner span { flex: 1; }
+.banner b { flex-shrink: 0; text-decoration: underline; }
+.banner.urgent { background: var(--amber-bg); color: var(--amber); }
+.signup { padding: calc(var(--top) + 16px) 16px calc(var(--bottom) + 24px); }
+.signup form { max-width: 520px; margin: 0 auto; }
+.signup h1 { margin: 0; font-size: 1.4rem; }
+.signup .row > div { min-width: 0; }
+.types .choice { display: grid; grid-template-columns: 1fr 1fr; }
+.agree { display: flex; gap: 12px; align-items: flex-start; font-size: 0.9rem; padding: 8px; border-radius: 10px; }
+.agree.bad { outline: 2px solid var(--red); }
+.agree input { width: 28px; min-height: 28px; flex-shrink: 0; margin: 0; accent-color: var(--green); }

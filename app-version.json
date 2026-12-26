@@ -1,11 +1,11 @@
 {
-  "versionCode": 9,
-  "versionName": "1.4.0",
-  "minSupportedVersionCode": 1,
+  "versionCode": 10,
+  "versionName": "1.5.0",
+  "minSupportedVersionCode": 10,
   "forceUpdate": false,
   "releaseNotes": {
-    "en": "Join the Connect2Soft cloud with a code: your sales are saved twice a day, and a lost phone can be brought back.",
-    "hi": "कोड से Connect2Soft क्लाउड से जुड़ें: बिक्री दिन में दो बार सेव होगी और फ़ोन खोने पर डेटा वापस आएगा।",
-    "ta": "குறியீட்டால் Connect2Soft கிளவுடில் இணையவும்: விற்பனை தினமும் இருமுறை சேமிக்கப்படும், ஃபோன் தொலைந்தாலும் மீட்கலாம்."
+    "en": "New: free trial and licence. Shops already using the app keep full use for 30 days; ask Connect2Soft for your code. All your data stays.",
+    "hi": "नया: मुफ़्त ट्रायल और लाइसेंस। जो दुकानें ऐप चला रही हैं, उन्हें 30 दिन पूरा उपयोग मिलेगा; Connect2Soft से कोड लें। आपका सारा डेटा सुरक्षित रहेगा।",
+    "ta": "புதியது: இலவச சோதனை, உரிமம். ஏற்கனவே பயன்படுத்தும் கடைகளுக்கு 30 நாள் முழுப் பயன்பாடு; Connect2Soft-இடம் குறியீடு பெறவும். உங்கள் விவரங்கள் அப்படியே இருக்கும்."
   }
 }

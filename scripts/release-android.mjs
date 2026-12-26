@@ -28,7 +28,12 @@ if (typeof v.forceUpdate !== 'boolean') stop('forceUpdate must be true or false.
 if (process.env.C2S_CLOUD_URL) stop('C2S_CLOUD_URL is only for tests. Close this terminal and open a new one.');
 const cloudUrl = json(join(root, 'cloud.json')).url;
 if (cloudUrl && !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(cloudUrl)) stop('cloud.json must hold the https address of the Supabase project, or nothing.');
-if (!cloudUrl) console.warn('Note: cloud.json is empty, so the Connect2Soft cloud card is hidden in this version.');
+if (!cloudUrl) stop('cloud.json has no address. Without it nobody can activate a licence.');
+if (process.env.C2S_LICENCE_KEY) stop('C2S_LICENCE_KEY is only for tests. Close this terminal and open a new one.');
+// With a wrong key every phone would refuse its licence.
+const serverKey = await fetch(`${cloudUrl}/functions/v1/billing-licence`).then((r) => r.json()).then((a) => a.publicKey, () => null);
+if (!serverKey) stop('The licence server does not answer. Check the internet, and that the Supabase project is not paused.');
+if (serverKey !== json(join(root, 'cloud.json')).licenceKey) stop('licenceKey in cloud.json is not the key of the licence server.');
 
 const siteDir = join(root, 'website/app');
 const versionFile = join(siteDir, 'version.json');

@@ -9,7 +9,10 @@ def signing = new Properties()
 if (signingFile.exists()) signingFile.withInputStream { signing.load(it) }
 
 // Where shops' cloud copies go. Empty hides the feature. The variable is for tests on this Mac only.
-def cloudUrl = System.getenv('C2S_CLOUD_URL') ?: new groovy.json.JsonSlurper().parse(rootProject.file('../cloud.json')).url
+def cloud = new groovy.json.JsonSlurper().parse(rootProject.file('../cloud.json'))
+def cloudUrl = System.getenv('C2S_CLOUD_URL') ?: cloud.url
+// Public half of the server's licence key: the app accepts only answers signed with the other half.
+def licenceKey = System.getenv('C2S_LICENCE_KEY') ?: cloud.licenceKey
 
 android {
     namespace = "com.connect2soft.billing"
@@ -21,6 +24,7 @@ android {
         versionCode appVersion.versionCode
         versionName appVersion.versionName
         buildConfigField 'String', 'CLOUD_URL', "\"${cloudUrl}\""
+        buildConfigField 'String', 'LICENCE_KEY', "\"${licenceKey}\""
         manifestPlaceholders = [cleartext: cloudUrl.startsWith('http://') ? 'true' : 'false']
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

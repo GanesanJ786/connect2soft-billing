@@ -237,6 +237,11 @@ export class Repository {
     );
   }
 
+  /** Whether this shop is already in use, also when every bill was cancelled. */
+  async hasBills(): Promise<boolean> {
+    return (await this.db.query('SELECT 1 FROM bills LIMIT 1')).length > 0;
+  }
+
   /** Items with the most recent price on or before today. */
   items(shopId: string): Promise<PricedItem[]> {
     return this.db.query<PricedItem>(

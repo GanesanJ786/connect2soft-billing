@@ -3,6 +3,7 @@ import type { Shop } from '../db/repository';
 import { normalizeUpiId } from '../domain/upi';
 import { LANGUAGES, type Lang } from '../i18n';
 import { useApp } from '../ui/app-context';
+import { LicenceSettings } from './Licence';
 import { CloudSettings } from './CloudSettings';
 import { BackupSettings, PinSettings } from './OwnerSettings';
 import { Choice, Field, useBusy } from '../ui/components';
@@ -38,6 +39,7 @@ export function SettingsScreen({ onUpdate }: { onUpdate: (update: AvailableUpdat
     });
   return (
     <div className="stack">
+      <LicenceSettings />
       <Choice<Lang> label={t('language')} value={shop.language} onChange={(language) => choose({ language })}
         options={LANGUAGES.map((l) => ({ value: l.code, label: l.label }))} />
       <Field label={t('shopName')} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />

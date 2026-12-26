@@ -43,4 +43,5 @@ backup; `npm run check:website` checks the live download.
 - Backups contain every shop table but never the owner PIN. A new table must be added to `BACKUP_TABLES`.
 - Bills are cancelled (`status = 'void'`), never deleted.
 - Cloud copy (Android, optional): a shop joins with a one-time code. Triggers then note changed rows in `sync_queue`, and `CloudSync.java` sends them at about 7:00 pm and 11:55 pm. Only the fields in `public/sync-spec.json` are sent: never a customer's name, phone or code. Any new table or column must be decided there and in the server's copy.
-- `cloud.json` holds the cloud address. Empty hides the feature. The server side is in the private website repository, folder `supabase`.
+- **Sign-up, trial and licence** (1.5.0): `src/licence/policy.ts` holds every rule, `Licence.java` the facts and keys. The licence belongs to the phone, never to the shop's data or a backup. It is checked only when a new bill is started, so a started bill can always be saved. iOS needs its own version of the `Licence` plugin.
+- `cloud.json` holds the server's address and `licenceKey`, the public half of the key that signs licences. The server side is in the private website repository, folder `supabase`.

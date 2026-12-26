@@ -41,7 +41,7 @@ export function Choice<T extends string | number>({ options, value, onChange, la
       {label && <span>{label}</span>}
       <div className="choice" role="group" aria-label={label}>
         {options.map((o) => (
-          <button key={o.value} aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.label}</button>
+          <button type="button" key={o.value} aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.label}</button>
         ))}
       </div>
     </div>

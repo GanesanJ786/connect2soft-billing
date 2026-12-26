@@ -6,6 +6,7 @@ import { useApp } from '../ui/app-context';
 import { Choice, Field, Sheet, useLoad } from '../ui/components';
 import { CustomerChip } from '../ui/CustomerChip';
 import { ScanSheet } from '../ui/ScanSheet';
+import { LicenceSheet } from './Licence';
 import { BillPreview } from './BillPreview';
 import { PickCustomerSheet } from './Customers';
 import { PaymentSheet } from './PaymentSheet';
@@ -20,11 +21,12 @@ export function BillingScreen({ cart, setCart, customer, setCustomer, savedBill,
   savedBill: Bill | null;
   setSavedBill: (bill: Bill | null) => void;
 }) {
-  const { repo, shop, lang, t } = useApp();
+  const { repo, shop, lang, t, licence } = useApp();
   const [items] = useLoad(() => repo.items(shop.id), [repo, shop.id]);
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<PricedItem | null>(null);
   const [paying, setPaying] = useState(false);
+  const [refused, setRefused] = useState(false);
   const [finding, setFinding] = useState<'search' | 'scan' | null>(null);
   const pick = (c: Customer) => {
     setCustomer(c);
@@ -41,6 +43,9 @@ export function BillingScreen({ cart, setCart, customer, setCustomer, savedBill,
   const shown = (items ?? []).filter((i) =>
     [i.name_en, i.name_hi, i.name_ta].some((n) => n.toLowerCase().includes(query)));
   const subtotal = cart.reduce((sum, l) => sum + cartLineTotal(l), 0);
+
+  /** The licence is looked at only here, before the first item. A started bill can always be finished. */
+  const tap = (item: PricedItem) => (cart.length === 0 && !licence.standing.canStartBill ? setRefused(true) : setEditing(item));
 
   /** `line` null removes the item. */
   const setLine = (item: PricedItem, line: CartLine | null) => {
@@ -65,7 +70,7 @@ export function BillingScreen({ cart, setCart, customer, setCustomer, savedBill,
         {shown.map((i) => {
           const line = cart.find((l) => l.item.id === i.id);
           return (
-            <button key={i.id} className={line ? 'tile picked' : 'tile'} disabled={!i.price_paise} onClick={() => setEditing(i)}>
+            <button key={i.id} className={line ? 'tile picked' : 'tile'} disabled={!i.price_paise} onClick={() => tap(i)}>
               <b>{itemName(i, lang)}</b>
               {lang !== 'en' && <small>{i.name_en}</small>}
               <span>{i.price_paise ? `${formatRupees(i.price_paise)} / ${t(i.unit)}` : t('noPrice')}</span>
@@ -108,12 +113,14 @@ export function BillingScreen({ cart, setCart, customer, setCustomer, savedBill,
       {paying && (
         <PaymentSheet cart={cart} customer={customer} setCustomer={setCustomer} subtotal={subtotal} onClose={() => setPaying(false)}
           onSaved={(bill) => {
+            licence.billSaved();
             setPaying(false);
             setCart([]);
             setCustomer(null);
             setSavedBill(bill);
           }} />
       )}
+      {refused && <LicenceSheet onClose={() => setRefused(false)} />}
       {savedBill && <BillPreview bill={savedBill} onClose={() => setSavedBill(null)} />}
     </div>
   );

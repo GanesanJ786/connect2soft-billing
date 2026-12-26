@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 and older. The phone's cloud key must never leave the phone. -->
+<!-- Android 11 and older. The phone's cloud key and licence must never leave the phone. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="cloud.xml" />
+    <exclude domain="sharedpref" path="licence.xml" />
 </full-backup-content>
